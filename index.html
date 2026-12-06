@@ -2012,6 +2012,7 @@ function updateInteract(dt){
     else{prompt=(door.doorWant?'E — Close door':'E — Open door')+(shr&&!S.owned.has(door)&&!rentOK(door)?'   ·   '+shr+"'s home — you're welcome":'');if(pressed.KeyE){door.doorWant=!door.doorWant;SFX.door();}}
     setPrompt(prompt);if(!holdSeen)stopHold();
     const car=nearestCar();if(car&&!I&&pressed.KeyF)enterCar(car,car.driver);
+    if(!I&&!car){const rc2=MP.nearCar(P.x,P.z);if(rc2){setPrompt('F — Ride with '+rc2.name+' (passenger seat)');if(pressed.KeyF)MP.board(rc2.id);}}
     return;}
   if(!I){
     const car=nearestCar();
@@ -2750,7 +2751,7 @@ const MP=(function(){
   function shared(rec){if(!online()||!rec)return null;if(rec.idx===undefined)rec.idx=pois.indexOf(rec);for(const r of st.players.values())if(r.t&&r.t.hm===rec.idx)return r.name;return null;}
   function ridersOf(id){let n=0;for(const q of st.players.values())if(q.t&&q.t.rd===id)n++;if(S.rideR&&S.rideR.id===id)n++;return n;}
   function nearCar(x,z){if(!online()||S.rideR||S.car||S.inside||S.dead)return null;
-    for(const r of st.players.values()){const m=r.t;if(!m||!m.c||!r.seen||m.ins!==-1)continue;if(dist2(x,z,r.x,r.z)>4.6*4.6)continue;if(Math.abs(m.c.s)>12)continue;if(ridersOf(r.id)>=3)continue;return r;}return null;}
+    for(const r of st.players.values()){const m=r.t;if(!m||!m.c||!r.seen||m.ins!==-1)continue;if(dist2(x,z,r.x,r.z)>7*7)continue;if(ridersOf(r.id)>=3)continue;return r;}return null;}
   function board(id){const r=st.players.get(id);if(!r||!r.t||!r.t.c)return;
     S.rideR={id};S.rideProxy={x:r.x,z:r.z,angle:r.ca,speed:r.t.c.s,boost:false};S.aim=false;S.camOff=0;S.camPitch=0.22;
     P.human.group.visible=false;P.vx=P.vz=0;camSm=null;SFX.door();msg('Riding with '+r.name+'  ·  F to get out',2600);}
