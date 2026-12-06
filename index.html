@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Vice Grid 3D — Open World</title>
 <style>
   html,body{margin:0;padding:0;background:#000;overflow:hidden;height:100%;font-family:'Segoe UI',Arial,sans-serif;user-select:none}
@@ -73,6 +75,41 @@
   #evhud b{color:#ff7acb;letter-spacing:2px}#evhud small{opacity:.7}
   #mapwrap{border-color:#22e4ff!important;box-shadow:0 0 18px rgba(34,228,255,.55)!important}
   #navarrow{font-size:26px;color:#ffd24d;margin-top:2px;display:inline-block;text-shadow:0 0 8px rgba(255,210,77,.6)}
+  html,body{touch-action:none;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-user-select:none}
+  #rot{position:fixed;inset:0;background:#05060c;color:#fff;display:none;align-items:center;justify-content:center;text-align:center;z-index:60;font:700 22px 'Segoe UI',Arial,sans-serif;line-height:1.5}
+  @media (orientation:portrait){body.touch #rot{display:flex}}
+  body.touch #tips,body.touch #startScreen .controls{display:none}
+  body.touch #startScreen h1{font-size:40px}
+  body.touch #startScreen p{margin:4px 0 14px}
+  body.touch #mapwrap{transform:scale(.72);transform-origin:top right;top:8px;right:10px}
+  body.touch #cashbox{top:130px;font-size:22px}
+  body.touch #bankbox{top:158px}
+  body.touch #clock{top:176px}
+  body.touch #speedo{bottom:auto;top:14px;right:150px}
+  body.touch #speedVal{font-size:38px}
+  body.touch #gear{bottom:auto;top:60px;right:150px;font-size:22px}
+  body.touch #cdbar{bottom:auto;top:92px;right:150px}
+  body.touch #mphud{top:200px}
+  body.touch #phone{transform:scale(.6);transform-origin:bottom right;right:8px;bottom:4px}
+  body.touch #menu{transform:translate(-50%,-50%) scale(.78);max-height:96vh;overflow:auto}
+  body.touch #prompt{bottom:110px;font-size:15px}
+  body.touch #weapon{font-size:16px}
+  #tc{position:fixed;inset:0;z-index:9;display:none;pointer-events:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+  body.touch.playing #tc{display:block}
+  .tz{position:absolute;top:70px;bottom:0;pointer-events:auto;touch-action:none}
+  #tcL{left:0;width:45%}
+  #tcR{right:0;width:55%}
+  #tc.ui .tz{pointer-events:none}
+  #tcBase{position:absolute;display:none;width:112px;height:112px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);pointer-events:none}
+  #tcKnob{position:absolute;display:none;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.4);border:2px solid #fff;pointer-events:none}
+  .tb{position:absolute;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.45);color:#fff;font:800 14px 'Segoe UI',Arial,sans-serif;letter-spacing:1px;text-shadow:0 1px 4px #000;-webkit-user-select:none;user-select:none}
+  .tb.on,.tb.lit{background:rgba(255,210,77,.5);border-color:#ffd24d}
+  .tb.sm{position:static;border-radius:10px;min-width:40px;height:34px;padding:0 7px;font-size:12px;box-sizing:border-box}
+  #tcRow{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);display:flex;gap:5px;pointer-events:none}
+  .tb.keep{display:none}
+  #tc.ui .tb{display:none}
+  #tc.ui #tcRow{display:none}
+  #tc.ui .tb.keep{display:flex}
 </style>
 </head>
 <body>
@@ -2151,7 +2188,7 @@ function updateHUD(dt){
   if(P.hurtT<=0&&S.hp>35)$('vignette').style.opacity=0;else if(S.hp<=35&&!S.dead)$('vignette').style.opacity=0.45+Math.sin(performance.now()/180)*0.15;
 }
 // ================= PHONE / JOBS =================
-S.job=null;S.offers=null;S.rentM=new Map();S.gear=new Set();S.gfx=1;P.gy=0;S.floor=0;S.phoneUp=false;S.gt=0;S.appt=null;S.assist=true;S.offersT=0;S.gps=null;S.phoneScr='home';S.phoneKeys=[];
+S.job=null;S.offers=null;S.rentM=new Map();S.gear=new Set();S.gfx=(matchMedia("(pointer:coarse)").matches?0:1);P.gy=0;S.floor=0;S.phoneUp=false;S.gt=0;S.appt=null;S.assist=true;S.offersT=0;S.gps=null;S.phoneScr='home';S.phoneKeys=[];
 const dir2=(ax,az,bx,bz)=>Math.hypot(ax-bx,az-bz);
 const fmtT=t=>{t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+('0'+(t%60)).slice(-2);};
 function pickPoi(pred,fx,fz,minD,maxD){let L=pois.filter(r=>{if(!pred(r))return false;const d=dir2(r.outPt.x,r.outPt.z,fx,fz);return d>=minD&&d<=maxD;});if(!L.length)L=pois.filter(pred);return L.length?pick(L):null;}
@@ -2723,6 +2760,128 @@ $('startBtn').addEventListener('click',()=>{S.started=true;$('startScreen').styl
   try{const r=renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(_){}
   msg('You\'re in your car. W to drive, R to shoot, F to get out, M for the map',4500);});
 setTimeout(init,30);
+})();
+</script>
+<div id="rot">Rotate your phone sideways<br>to play ↻</div>
+<script>
+/* ===== MOBILE TOUCH CONTROLS ===== */
+(function(){
+'use strict';
+var qs=new URLSearchParams(location.search);
+var isTouch=qs.get('touch')==='1'||('ontouchstart' in window)||(navigator.maxTouchPoints>0);
+if(!isTouch)return;
+document.body.classList.add('touch');
+var kd=function(c){window.dispatchEvent(new KeyboardEvent('keydown',{code:c,key:c,bubbles:true}));};
+var ku=function(c){window.dispatchEvent(new KeyboardEvent('keyup',{code:c,key:c,bubbles:true}));};
+var G=function(){return window.__game;};
+
+var tc=document.createElement('div');tc.id='tc';document.body.appendChild(tc);
+var row=document.createElement('div');row.id='tcRow';tc.appendChild(row);
+
+function mkBtn(parent,label,style,cls,onDown,onUp){
+  var b=document.createElement('div');b.className='tb '+(cls||'');b.textContent=label;if(style)b.style.cssText=style;parent.appendChild(b);
+  b.addEventListener('pointerdown',function(e){e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch(_){}b.classList.add('on');if(onDown)onDown();});
+  var up=function(){if(!b.classList.contains('on'))return;b.classList.remove('on');if(onUp)onUp();};
+  b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);
+  return b;
+}
+var hold=function(label,style,code,cls){return mkBtn(tc,label,style,cls,function(){kd(code);},function(){ku(code);});};
+var tapKey=function(parent,label,style,cls,code){return mkBtn(parent,label,style,cls,function(){kd(code);setTimeout(function(){ku(code);},60);});};
+
+/* ---- zones: left = move stick, right = look ---- */
+function zone(id){var z=document.createElement('div');z.id=id;z.className='tz';tc.appendChild(z);return z;}
+var zl=zone('tcL'),zr=zone('tcR');
+var base=document.createElement('div');base.id='tcBase';tc.appendChild(base);
+var knob=document.createElement('div');knob.id='tcKnob';tc.appendChild(knob);
+
+var R=56,jid=null,ox=0,oy=0,dirs={KeyW:false,KeyA:false,KeyS:false,KeyD:false,ShiftRight:false};
+function setKey(c,v){if(dirs[c]===v)return;dirs[c]=v;if(v)kd(c);else ku(c);}
+function stick(dx,dy){
+  var m=Math.hypot(dx,dy),t=R*0.3,ts=R*0.4,g=G(),car=g&&g.S.car;
+  setKey('KeyW',dy<-t);setKey('KeyS',dy>t);setKey('KeyA',dx<-ts);setKey('KeyD',dx>ts);
+  setKey('ShiftRight',!car&&m>R*0.92&&dy<-t);
+}
+function releaseStick(){jid=null;for(var k in dirs)setKey(k,false);base.style.display='none';knob.style.display='none';}
+zl.addEventListener('pointerdown',function(e){
+  if(jid!==null)return;e.preventDefault();try{zl.setPointerCapture(e.pointerId);}catch(_){}
+  jid=e.pointerId;ox=e.clientX;oy=e.clientY;
+  base.style.cssText='display:block;left:'+(ox-R)+'px;top:'+(oy-R)+'px';
+  knob.style.cssText='display:block;left:'+(ox-24)+'px;top:'+(oy-24)+'px;transform:translate(0,0)';
+});
+zl.addEventListener('pointermove',function(e){
+  if(e.pointerId!==jid)return;
+  var dx=e.clientX-ox,dy=e.clientY-oy,m=Math.hypot(dx,dy);
+  if(m>R){dx=dx/m*R;dy=dy/m*R;}
+  knob.style.transform='translate('+dx+'px,'+dy+'px)';stick(dx,dy);
+});
+var endL=function(e){if(e.pointerId===jid)releaseStick();};
+zl.addEventListener('pointerup',endL);zl.addEventListener('pointercancel',endL);
+
+var lid=null,lx=0,ly=0;
+zr.addEventListener('pointerdown',function(e){if(lid!==null)return;e.preventDefault();try{zr.setPointerCapture(e.pointerId);}catch(_){}lid=e.pointerId;lx=e.clientX;ly=e.clientY;});
+zr.addEventListener('pointermove',function(e){
+  if(e.pointerId!==lid)return;
+  var dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;
+  var g=G();if(!g)return;var S=g.S;if(S.menu||S.dead||S.bigMap||S.preview)return;
+  if(S.car){S.camOff-=dx*0.006;S.camPitch=Math.max(-0.2,Math.min(0.8,S.camPitch+dy*0.004));}
+  else{S.camYaw-=dx*0.0055;S.camPitch=Math.max(-0.55,Math.min(1.0,S.camPitch+dy*0.0045));}
+});
+var endR=function(e){if(e.pointerId===lid)lid=null;};
+zr.addEventListener('pointerup',endR);zr.addEventListener('pointercancel',endR);
+
+/* ---- action buttons ---- */
+hold('FIRE','right:20px;bottom:20px;width:88px;height:88px;font-size:17px','KeyR');
+var jumpB=hold('JUMP','right:122px;bottom:22px;width:64px;height:64px','Space');
+var aimOn=false;
+var aimB=document.createElement('div');aimB.className='tb';aimB.textContent='AIM';aimB.style.cssText='right:24px;bottom:118px;width:60px;height:60px';tc.appendChild(aimB);
+function setAim(v){
+  if(aimOn===v)return;aimOn=v;aimB.classList.toggle('lit',v);
+  var g=G();if(!g)return;
+  if(v)g.renderer.domElement.dispatchEvent(new MouseEvent('mousedown',{button:2,bubbles:true}));
+  else window.dispatchEvent(new MouseEvent('mouseup',{button:2,bubbles:true}));
+}
+aimB.addEventListener('pointerdown',function(e){e.preventDefault();setAim(!aimOn);});
+hold('E','right:104px;bottom:100px;width:60px;height:60px;font-size:20px','KeyE');
+tapKey(tc,'F','right:190px;bottom:50px;width:60px;height:60px;font-size:20px','','KeyF');
+var runB=hold('RUN','right:196px;bottom:122px;width:54px;height:54px;font-size:12px','ShiftLeft');
+
+/* ---- small buttons along the bottom ---- */
+mkBtn(row,'GUN','','sm',function(){window.dispatchEvent(new WheelEvent('wheel',{deltaY:1}));});
+tapKey(row,'RLD','','sm','KeyX');
+tapKey(row,'👊','','sm','KeyQ');
+tapKey(row,'CAM','','sm','KeyC');
+tapKey(row,'HORN','','sm','KeyH');
+tapKey(row,'MAP','','sm','KeyM');
+tapKey(row,'📱','','sm','KeyP');
+tapKey(row,'CALL','','sm','KeyT');
+tapKey(row,'VIEW','','sm','KeyV');
+tapKey(row,'👥','','sm','KeyY');
+function goFull(){
+  var d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;
+  try{if(f&&!document.fullscreenElement){var p=f.call(d);if(p&&p.then)p.then(function(){try{screen.orientation.lock('landscape').catch(function(){});}catch(_){}}).catch(function(){});}}catch(_){}
+}
+mkBtn(row,'⛶','','sm',goFull);
+
+/* ---- close button (shown while a menu / phone / map is open) ---- */
+mkBtn(tc,'✕ CLOSE','right:24px;bottom:24px;width:78px;height:78px;font-size:13px','keep',function(){
+  var g=G();if(!g)return;
+  if(g.S.bigMap){kd('KeyM');setTimeout(function(){ku('KeyM');},60);}
+  else{kd('Escape');setTimeout(function(){ku('Escape');},60);}
+});
+
+/* ---- state sync ---- */
+setInterval(function(){
+  var g=G();if(!g)return;var S=g.S;
+  document.body.classList.toggle('playing',!!S.started);
+  var ui=!!(S.menu||S.bigMap);
+  tc.classList.toggle('ui',ui);
+  if(ui&&jid!==null)releaseStick();
+  jumpB.textContent=S.car?'BRAKE':'JUMP';
+  runB.textContent=S.car?'BOOST':'RUN';
+  if(S.car&&aimOn)setAim(false);
+},120);
+
+var sb=document.getElementById('startBtn');if(sb)sb.addEventListener('click',goFull);
 })();
 </script>
 </body>
