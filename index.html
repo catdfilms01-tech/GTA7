@@ -2765,126 +2765,162 @@ setTimeout(init,30);
 </script>
 <div id="rot">Rotate your phone sideways<br>to play ↻</div>
 <script>
-/* ===== MOBILE TOUCH CONTROLS ===== */
+/* ===== MOBILE TOUCH CONTROLS (rewritten: raw touch events, floating stick) ===== */
 (function(){
 'use strict';
 var qs=new URLSearchParams(location.search);
 var isTouch=qs.get('touch')==='1'||('ontouchstart' in window)||(navigator.maxTouchPoints>0);
 if(!isTouch)return;
 document.body.classList.add('touch');
-var kd=function(c){window.dispatchEvent(new KeyboardEvent('keydown',{code:c,key:c,bubbles:true}));};
-var ku=function(c){window.dispatchEvent(new KeyboardEvent('keyup',{code:c,key:c,bubbles:true}));};
 var G=function(){return window.__game;};
+
+var st=document.createElement('style');
+st.textContent='.tb.sm{min-width:42px;height:40px;font-size:13px;padding:0 6px}#tcRow{gap:4px;max-width:98vw}#tcBase,#tcKnob{z-index:2;pointer-events:none}.tb{-webkit-tap-highlight-color:transparent}';
+document.head.appendChild(st);
+
+function fire(type,c){window.dispatchEvent(new KeyboardEvent(type,{code:c,key:c,bubbles:true,cancelable:true}));}
+var held={};
+function down(c){if(held[c])return;held[c]=true;fire('keydown',c);}
+function up(c){if(!held[c])return;held[c]=false;fire('keyup',c);}
+function tap(c){fire('keydown',c);setTimeout(function(){fire('keyup',c);},90);}
 
 var tc=document.createElement('div');tc.id='tc';document.body.appendChild(tc);
 var row=document.createElement('div');row.id='tcRow';tc.appendChild(row);
 
 function mkBtn(parent,label,style,cls,onDown,onUp){
-  var b=document.createElement('div');b.className='tb '+(cls||'');b.textContent=label;if(style)b.style.cssText=style;parent.appendChild(b);
-  b.addEventListener('pointerdown',function(e){e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch(_){}b.classList.add('on');if(onDown)onDown();});
-  var up=function(){if(!b.classList.contains('on'))return;b.classList.remove('on');if(onUp)onUp();};
-  b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);
-  return b;
+  var b=document.createElement('div');b.className='tb '+(cls||'');b.textContent=label;if(style)b.style.cssText=style;
+  b._d=onDown;b._u=onUp;parent.appendChild(b);return b;
 }
-var hold=function(label,style,code,cls){return mkBtn(tc,label,style,cls,function(){kd(code);},function(){ku(code);});};
-var tapKey=function(parent,label,style,cls,code){return mkBtn(parent,label,style,cls,function(){kd(code);setTimeout(function(){ku(code);},60);});};
+var hold=function(label,style,code,cls){return mkBtn(tc,label,style,cls,function(){down(code);},function(){up(code);});};
+var tapB=function(parent,label,style,cls,code){return mkBtn(parent,label,style,cls,function(){tap(code);});};
 
-/* ---- zones: left = move stick, right = look ---- */
-function zone(id){var z=document.createElement('div');z.id=id;z.className='tz';tc.appendChild(z);return z;}
-var zl=zone('tcL'),zr=zone('tcR');
 var base=document.createElement('div');base.id='tcBase';tc.appendChild(base);
 var knob=document.createElement('div');knob.id='tcKnob';tc.appendChild(knob);
 
-var R=56,jid=null,ox=0,oy=0,dirs={KeyW:false,KeyA:false,KeyS:false,KeyD:false,ShiftRight:false};
-function setKey(c,v){if(dirs[c]===v)return;dirs[c]=v;if(v)kd(c);else ku(c);var g=G();if(g&&g.keys[c]!==v)g.keys[c]=v;}
-function stick(dx,dy){
-  var m=Math.hypot(dx,dy),t=R*0.3,ts=R*0.4,g=G(),car=g&&g.S.car;
-  setKey('KeyW',dy<-t);setKey('KeyS',dy>t);setKey('KeyA',dx<-ts);setKey('KeyD',dx>ts);
-  setKey('ShiftRight',!car&&m>R*0.92&&dy<-t);
-}
-function IXY(){return [100,innerHeight-86];}
-function idle(){var c=IXY();base.style.cssText='display:block;opacity:.55;left:'+(c[0]-R)+'px;top:'+(c[1]-R)+'px';knob.style.cssText='display:block;opacity:.55;left:'+(c[0]-24)+'px;top:'+(c[1]-24)+'px;transform:translate(0,0)';}
+var R=58,stick=null;
+var dirKeys=['KeyW','KeyA','KeyS','KeyD','ShiftRight'];
+function place(el,x,y,half){el.style.left=(x-half)+'px';el.style.top=(y-half)+'px';}
+function showIdle(){var x=100,y=innerHeight-90;base.style.display='block';knob.style.display='block';base.style.opacity=knob.style.opacity=.5;place(base,x,y,R);place(knob,x,y,24);}
 function hideStick(){base.style.display='none';knob.style.display='none';}
-function releaseStick(){jid=null;for(var k in dirs)setKey(k,false);idle();}
-function moveStick(x,y){var dx=x-ox,dy=y-oy,m=Math.hypot(dx,dy);if(m>R){dx=dx/m*R;dy=dy/m*R;}knob.style.transform='translate('+dx+'px,'+dy+'px)';stick(dx,dy);}
-zl.addEventListener('pointerdown',function(e){
-  if(jid!==null)return;e.preventDefault();try{zl.setPointerCapture(e.pointerId);}catch(_){}
-  jid=e.pointerId;var c=IXY(),near=Math.hypot(e.clientX-c[0],e.clientY-c[1])<R*1.8;
-  ox=near?c[0]:e.clientX;oy=near?c[1]:e.clientY;
-  base.style.cssText='display:block;opacity:1;left:'+(ox-R)+'px;top:'+(oy-R)+'px';
-  knob.style.cssText='display:block;opacity:1;left:'+(ox-24)+'px;top:'+(oy-24)+'px;transform:translate(0,0)';
-  moveStick(e.clientX,e.clientY);
-});
-zl.addEventListener('pointermove',function(e){
-  if(e.pointerId!==jid)return;
-  moveStick(e.clientX,e.clientY);
-});
-var endL=function(e){if(e.pointerId===jid)releaseStick();};
-zl.addEventListener('pointerup',endL);zl.addEventListener('pointercancel',endL);
+function releaseStick(){stick=null;for(var i=0;i<dirKeys.length;i++)up(dirKeys[i]);showIdle();}
+function moveStick(x,y){
+  var dx=x-stick.ox,dy=y-stick.oy,m=Math.hypot(dx,dy);
+  if(m>R){dx*=R/m;dy*=R/m;}
+  place(knob,stick.ox+dx,stick.oy+dy,24);
+  var g=G(),car=g&&g.S.car,dz=R*0.28;
+  (dy<-dz?down:up)('KeyW');(dy>dz?down:up)('KeyS');
+  (dx<-dz?down:up)('KeyA');(dx>dz?down:up)('KeyD');
+  (!car&&dy<-R*0.9?down:up)('ShiftRight');
+}
 
-var lid=null,lx=0,ly=0;
-zr.addEventListener('pointerdown',function(e){if(lid!==null)return;e.preventDefault();try{zr.setPointerCapture(e.pointerId);}catch(_){}lid=e.pointerId;lx=e.clientX;ly=e.clientY;});
-zr.addEventListener('pointermove',function(e){
-  if(e.pointerId!==lid)return;
-  var dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;
+var look=null;
+function doLook(x,y){
+  var dx=x-look.x,dy=y-look.y;look.x=x;look.y=y;
   var g=G();if(!g)return;var S=g.S;if(S.menu||S.dead||S.bigMap||S.preview)return;
   if(S.car){S.camOff-=dx*0.006;S.camPitch=Math.max(-0.2,Math.min(0.8,S.camPitch+dy*0.004));}
   else{S.camYaw-=dx*0.0055;S.camPitch=Math.max(-0.55,Math.min(1.0,S.camPitch+dy*0.0045));}
-});
-var endR=function(e){if(e.pointerId===lid)lid=null;};
-zr.addEventListener('pointerup',endR);zr.addEventListener('pointercancel',endR);
+}
 
-/* ---- action buttons ---- */
-hold('FIRE','right:20px;bottom:20px;width:88px;height:88px;font-size:17px','KeyR');
-var jumpB=hold('JUMP','right:122px;bottom:22px;width:64px;height:64px','Space');
+hold('FIRE','right:16px;bottom:60px;width:88px;height:88px;font-size:17px','KeyR');
+var jumpB=hold('JUMP','right:116px;bottom:62px;width:64px;height:64px','Space');
 var aimOn=false;
-var aimB=document.createElement('div');aimB.className='tb';aimB.textContent='AIM';aimB.style.cssText='right:24px;bottom:118px;width:60px;height:60px';tc.appendChild(aimB);
+var aimB=mkBtn(tc,'AIM','right:20px;bottom:156px;width:60px;height:60px','',function(){setAim(!aimOn);});
 function setAim(v){
   if(aimOn===v)return;aimOn=v;aimB.classList.toggle('lit',v);
   var g=G();if(!g)return;
   if(v)g.renderer.domElement.dispatchEvent(new MouseEvent('mousedown',{button:2,bubbles:true}));
   else window.dispatchEvent(new MouseEvent('mouseup',{button:2,bubbles:true}));
 }
-aimB.addEventListener('pointerdown',function(e){e.preventDefault();setAim(!aimOn);});
-hold('E','right:104px;bottom:100px;width:60px;height:60px;font-size:20px','KeyE');
-tapKey(tc,'F','right:190px;bottom:50px;width:60px;height:60px;font-size:20px','','KeyF');
-var runB=hold('RUN','right:196px;bottom:122px;width:54px;height:54px;font-size:12px','ShiftLeft');
+hold('E','right:100px;bottom:136px;width:60px;height:60px;font-size:20px','KeyE');
+tapB(tc,'F','right:182px;bottom:96px;width:60px;height:60px;font-size:20px','','KeyF');
+var runB=hold('RUN','right:186px;bottom:164px;width:54px;height:54px;font-size:12px','ShiftLeft');
 
-/* ---- small buttons along the bottom ---- */
-mkBtn(row,'GUN','','sm',function(){window.dispatchEvent(new WheelEvent('wheel',{deltaY:1}));});
-tapKey(row,'RLD','','sm','KeyX');
-tapKey(row,'👊','','sm','KeyQ');
-tapKey(row,'CAM','','sm','KeyC');
-tapKey(row,'HORN','','sm','KeyH');
-tapKey(row,'MAP','','sm','KeyM');
-tapKey(row,'📱','','sm','KeyP');
-tapKey(row,'CALL','','sm','KeyT');
-tapKey(row,'VIEW','','sm','KeyV');
-tapKey(row,'👥','','sm','KeyY');
+mkBtn(row,'GUN','','sm',function(){window.dispatchEvent(new WheelEvent('wheel',{deltaY:1,bubbles:true}));});
+tapB(row,'RLD','','sm','KeyX');
+tapB(row,'👊','','sm','KeyQ');
+tapB(row,'CAM','','sm','KeyC');
+tapB(row,'HORN','','sm','KeyH');
+tapB(row,'MAP','','sm','KeyM');
+tapB(row,'📱','','sm','KeyP');
+tapB(row,'CALL','','sm','KeyT');
+tapB(row,'VIEW','','sm','KeyV');
+tapB(row,'👥','','sm','KeyY');
 function goFull(){
   var d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;
   try{if(f&&!document.fullscreenElement){var p=f.call(d);if(p&&p.then)p.then(function(){try{screen.orientation.lock('landscape').catch(function(){});}catch(_){}}).catch(function(){});}}catch(_){}
 }
-mkBtn(row,'⛶','','sm',goFull);
-
-/* ---- close button (shown while a menu / phone / map is open) ---- */
+mkBtn(row,'⛶','','sm',null,goFull);
 mkBtn(tc,'✕ CLOSE','right:24px;bottom:24px;width:78px;height:78px;font-size:13px','keep',function(){
   var g=G();if(!g)return;
-  if(g.S.bigMap){kd('KeyM');setTimeout(function(){ku('KeyM');},60);}
-  else{kd('Escape');setTimeout(function(){ku('Escape');},60);}
+  if(g.S.bigMap)tap('KeyM');else tap('Escape');
 });
 
-/* ---- state sync ---- */
+var btnT={};
+function uiOpen(){var g=G();return !!(g&&(g.S.menu||g.S.bigMap));}
+function playing(){var g=G();return !!(g&&g.S.started);}
+document.addEventListener('touchstart',function(e){
+  if(!playing())return;
+  var ui=uiOpen();
+  for(var i=0;i<e.changedTouches.length;i++){
+    var t=e.changedTouches[i],el=document.elementFromPoint(t.clientX,t.clientY),b=el&&el.closest?el.closest('.tb'):null;
+    if(b){
+      var keep=b.classList.contains('keep');
+      if(ui!==keep)continue;
+      e.preventDefault();btnT[t.identifier]=b;b.classList.add('on');if(b._d)b._d();continue;
+    }
+    if(ui)continue;
+    if(t.clientX<innerWidth*0.45&&t.clientY>70&&!stick){
+      e.preventDefault();stick={id:t.identifier,ox:t.clientX,oy:t.clientY};
+      base.style.display='block';knob.style.display='block';base.style.opacity=knob.style.opacity=1;
+      place(base,stick.ox,stick.oy,R);moveStick(t.clientX,t.clientY);
+    }else if(t.clientX>=innerWidth*0.45&&!look){
+      e.preventDefault();look={id:t.identifier,x:t.clientX,y:t.clientY};
+    }
+  }
+},{passive:false});
+document.addEventListener('touchmove',function(e){
+  var mine=false;
+  for(var i=0;i<e.changedTouches.length;i++){
+    var t=e.changedTouches[i];
+    if(stick&&t.identifier===stick.id){moveStick(t.clientX,t.clientY);mine=true;}
+    else if(look&&t.identifier===look.id){doLook(t.clientX,t.clientY);mine=true;}
+    else if(btnT[t.identifier])mine=true;
+  }
+  if(mine)e.preventDefault();
+},{passive:false});
+function endT(e){
+  for(var i=0;i<e.changedTouches.length;i++){
+    var id=e.changedTouches[i].identifier;
+    if(stick&&id===stick.id)releaseStick();
+    if(look&&id===look.id)look=null;
+    var b=btnT[id];
+    if(b){delete btnT[id];b.classList.remove('on');if(b._u)b._u();if(e.cancelable)e.preventDefault();}
+  }
+}
+document.addEventListener('touchend',endT,{passive:false});
+document.addEventListener('touchcancel',endT,{passive:false});
+function releaseAll(){
+  if(stick)releaseStick();look=null;
+  for(var id in btnT){var b=btnT[id];b.classList.remove('on');if(b._u)b._u();}btnT={};
+  for(var c in held)up(c);
+}
+window.addEventListener('blur',releaseAll);
+document.addEventListener('visibilitychange',function(){if(document.hidden)releaseAll();});
+
+var wasUI=false;
 setInterval(function(){
   var g=G();if(!g)return;var S=g.S;
   document.body.classList.toggle('playing',!!S.started);
   var ui=!!(S.menu||S.bigMap);
   tc.classList.toggle('ui',ui);
-  if(ui){if(jid!==null)releaseStick();hideStick();}else if(S.started&&jid===null)idle();
+  if(ui){if(stick)releaseStick();hideStick();}
+  else if(S.started&&!stick&&(wasUI||base.style.display!=='block'))showIdle();
+  wasUI=ui;
   jumpB.textContent=S.car?'BRAKE':'JUMP';
   runB.textContent=S.car?'BOOST':'RUN';
   if(S.car&&aimOn)setAim(false);
 },120);
+addEventListener('resize',function(){if(!stick&&!uiOpen())showIdle();});
 
 var sb=document.getElementById('startBtn');if(sb)sb.addEventListener('click',goFull);
 })();
