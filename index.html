@@ -110,6 +110,7 @@
   #tc.ui .tb{display:none}
   #tc.ui #tcRow{display:none}
   #tc.ui .tb.keep{display:flex}
+.tb,#tcRow{z-index:3}#tcBase,#tcKnob{z-index:2}
 </style>
 </head>
 <body>
@@ -2795,24 +2796,28 @@ var base=document.createElement('div');base.id='tcBase';tc.appendChild(base);
 var knob=document.createElement('div');knob.id='tcKnob';tc.appendChild(knob);
 
 var R=56,jid=null,ox=0,oy=0,dirs={KeyW:false,KeyA:false,KeyS:false,KeyD:false,ShiftRight:false};
-function setKey(c,v){if(dirs[c]===v)return;dirs[c]=v;if(v)kd(c);else ku(c);}
+function setKey(c,v){if(dirs[c]===v)return;dirs[c]=v;if(v)kd(c);else ku(c);var g=G();if(g&&g.keys[c]!==v)g.keys[c]=v;}
 function stick(dx,dy){
   var m=Math.hypot(dx,dy),t=R*0.3,ts=R*0.4,g=G(),car=g&&g.S.car;
   setKey('KeyW',dy<-t);setKey('KeyS',dy>t);setKey('KeyA',dx<-ts);setKey('KeyD',dx>ts);
   setKey('ShiftRight',!car&&m>R*0.92&&dy<-t);
 }
-function releaseStick(){jid=null;for(var k in dirs)setKey(k,false);base.style.display='none';knob.style.display='none';}
+function IXY(){return [100,innerHeight-86];}
+function idle(){var c=IXY();base.style.cssText='display:block;opacity:.55;left:'+(c[0]-R)+'px;top:'+(c[1]-R)+'px';knob.style.cssText='display:block;opacity:.55;left:'+(c[0]-24)+'px;top:'+(c[1]-24)+'px;transform:translate(0,0)';}
+function hideStick(){base.style.display='none';knob.style.display='none';}
+function releaseStick(){jid=null;for(var k in dirs)setKey(k,false);idle();}
+function moveStick(x,y){var dx=x-ox,dy=y-oy,m=Math.hypot(dx,dy);if(m>R){dx=dx/m*R;dy=dy/m*R;}knob.style.transform='translate('+dx+'px,'+dy+'px)';stick(dx,dy);}
 zl.addEventListener('pointerdown',function(e){
   if(jid!==null)return;e.preventDefault();try{zl.setPointerCapture(e.pointerId);}catch(_){}
-  jid=e.pointerId;ox=e.clientX;oy=e.clientY;
-  base.style.cssText='display:block;left:'+(ox-R)+'px;top:'+(oy-R)+'px';
-  knob.style.cssText='display:block;left:'+(ox-24)+'px;top:'+(oy-24)+'px;transform:translate(0,0)';
+  jid=e.pointerId;var c=IXY(),near=Math.hypot(e.clientX-c[0],e.clientY-c[1])<R*1.8;
+  ox=near?c[0]:e.clientX;oy=near?c[1]:e.clientY;
+  base.style.cssText='display:block;opacity:1;left:'+(ox-R)+'px;top:'+(oy-R)+'px';
+  knob.style.cssText='display:block;opacity:1;left:'+(ox-24)+'px;top:'+(oy-24)+'px;transform:translate(0,0)';
+  moveStick(e.clientX,e.clientY);
 });
 zl.addEventListener('pointermove',function(e){
   if(e.pointerId!==jid)return;
-  var dx=e.clientX-ox,dy=e.clientY-oy,m=Math.hypot(dx,dy);
-  if(m>R){dx=dx/m*R;dy=dy/m*R;}
-  knob.style.transform='translate('+dx+'px,'+dy+'px)';stick(dx,dy);
+  moveStick(e.clientX,e.clientY);
 });
 var endL=function(e){if(e.pointerId===jid)releaseStick();};
 zl.addEventListener('pointerup',endL);zl.addEventListener('pointercancel',endL);
@@ -2875,7 +2880,7 @@ setInterval(function(){
   document.body.classList.toggle('playing',!!S.started);
   var ui=!!(S.menu||S.bigMap);
   tc.classList.toggle('ui',ui);
-  if(ui&&jid!==null)releaseStick();
+  if(ui){if(jid!==null)releaseStick();hideStick();}else if(S.started&&jid===null)idle();
   jumpB.textContent=S.car?'BRAKE':'JUMP';
   runB.textContent=S.car?'BOOST':'RUN';
   if(S.car&&aimOn)setAim(false);
