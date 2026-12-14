@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Vice Grid 3D — Open World</title>
+<title>Neon Heights — Open World</title>
 <style>
   html,body{margin:0;padding:0;background:#000;overflow:hidden;height:100%;font-family:'Segoe UI',Arial,sans-serif;user-select:none}
   :root{--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px)}
@@ -144,7 +144,7 @@
 <canvas id="bigmap" width="720" height="810"></canvas>
 <div id="phone"></div>
 <div id="startScreen">
-  <h1>VICE GRID</h1>
+  <h1>NEON HEIGHTS</h1>
   <p>open-world crime sandbox — drive, fight, rob, heist</p>
   <button id="startBtn">START</button>
   <div class="controls">
@@ -152,7 +152,7 @@
     <b>On foot:</b> WASD move &nbsp;·&nbsp; Shift sprint &nbsp;·&nbsp; Space jump &nbsp;·&nbsp; Mouse look &nbsp;·&nbsp; <b>R</b> shoot/punch &nbsp;·&nbsp; RMB aim<br>
     1-4 / wheel weapons &nbsp;·&nbsp; X reload &nbsp;·&nbsp; F enter/steal car &nbsp;·&nbsp; <b>E</b> open doors, buy, interact &nbsp;·&nbsp; T call your car &nbsp;·&nbsp; <b>M</b> map &nbsp;·&nbsp; <b>P</b> phone (jobs, GPS, bank)<br>
     <b>With friends (Y):</b> cops chasing one of you chase the whole crew, heists and GPS waypoints sync automatically &nbsp;·&nbsp; <b>B</b> ping a location for your crew &nbsp;·&nbsp; Enter to chat<br>
-    Aim a gun at a clerk or teller to hold them up. Banks have a vault. New: arcade, nightclub, ice cream, gym, car tuning, jeweller. Live events pop up as you play (or start one from the phone). Buy cars at Apex Motors and houses at Keystone Homes. Stand at a locked house or mansion door (or browse at Keystone Homes) and press <b>V</b> to tour the inside before you buy or rent it. Hospitals patch you up — and you wake up at one if you are wasted with no home.
+    Aim a gun at a clerk or teller to hold them up. Banks have a vault. New: 4-floor mall, Sky Penthouse, Lambos, multi-floor shops (stairs, escalators, elevators), arcade, nightclub, ice cream, gym, car tuning, jeweller. Live events pop up as you play (or start one from the phone). Buy cars at Apex Motors and houses at Keystone Homes. Stand at a locked house or mansion door (or browse at Keystone Homes) and press <b>V</b> to tour the inside before you buy or rent it. Hospitals patch you up — and you wake up at one if you are wasted with no home.
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -189,6 +189,9 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
 const lc=hex=>new THREE.Color(hex).convertSRGBToLinear();
 const dist2=(ax,az,bx,bz)=>{const dx=ax-bx,dz=az-bz;return dx*dx+dz*dz;};
+const EARN=8,PM=10;
+const CARNAME={huracan:'Lamborghini Huracán',aventador:'Lamborghini Aventador'};
+const carName=k=>CARNAME[k]||k.toUpperCase();
 const fmt$=n=>'$'+Math.round(n).toLocaleString('en-US');
 
 // ================= RENDERER / SCENE =================
@@ -444,22 +447,24 @@ const CAR_COLORS=[0xe8e8e8,0x16181c,0xb8bcc2,0x6c7078,0x1f3a5f,0xa8262b,0x2f5a3c
 const pois=[],parkSpots=[],lampPos=[],beams=[];
 // W,D = outside size; iW,iD,H = inside size; ext = outside height
 const POI_TYPES={
-  bank:{name:'FIRST VICE BANK',col:'#5fd28a',iW:26,iD:18,H:5,ext:9.5,wall:0xd8d0bd,trim:0x8a7f66,sign:'#1f6a45'},
+  bank:{name:'FIRST NEON BANK',col:'#5fd28a',iW:26,iD:18,H:5,ext:9.5,wall:0xd8d0bd,trim:0x8a7f66,sign:'#1f6a45'},
   mart:{name:'24/7 MART',col:'#4a9aff',iW:16,iD:12,H:3.6,ext:4.6,wall:0xe9e6dc,trim:0x2a6fd0,sign:'#2a6fd0'},
   gun:{name:'BULLSEYE ARMS',col:'#ff5a4a',iW:14,iD:11,H:3.6,ext:4.8,wall:0x3a4036,trim:0xc23a2a,sign:'#b32a1e'},
   burger:{name:'BURGER BARN',col:'#ffb03a',iW:14,iD:11,H:3.6,ext:4.4,wall:0xc23a2a,trim:0xf2c230,sign:'#e0a020'},
   grocery:{name:'FRESH FIELDS GROCERY',col:'#9be15d',iW:22,iD:16,H:4,ext:5.2,wall:0xe6e0c8,trim:0x3f8a3a,sign:'#2f7a30'},
   cars:{name:'APEX MOTORS',col:'#e86bff',iW:26,iD:18,H:4.6,ext:5.8,wall:0xdfe3e8,trim:0x2a2e38,sign:'#3a2a6a'},
   estate:{name:'KEYSTONE HOMES',col:'#40e0d0',iW:14,iD:11,H:3.6,ext:4.6,wall:0xd9cbb0,trim:0x1f6a70,sign:'#1f6a70'},
-  hospital:{name:'VICE GENERAL HOSPITAL',col:'#ff5577',iW:24,iD:17,H:4.2,ext:10.5,wall:0xeef1f4,trim:0xc0392b,sign:'#b82a3a'},
+  hospital:{name:'NEON GENERAL HOSPITAL',col:'#ff5577',iW:24,iD:17,H:4.2,ext:10.5,wall:0xeef1f4,trim:0xc0392b,sign:'#b82a3a'},
   tech:{name:'BYTE & BOLT TECH',col:'#4aa8ff',iW:22,iD:14,H:3.8,ext:5.2,wall:0xdfe6ee,trim:0x1c2a44,sign:'#1c3a6a'},
   clothes:{name:'THREADZ CLOTHING',col:'#ff9a4a',iW:14,iD:11,H:3.6,ext:4.6,wall:0xeadfd0,trim:0x7a3a2a,sign:'#8a3a2a'},
   pizza:{name:'MAMMA LUCA PIZZA',col:'#ff6a3a',iW:14,iD:11,H:3.6,ext:4.4,wall:0xd9b88a,trim:0x2f7a3a,sign:'#2f7a3a'},
   cafe:{name:'BEAN THERE CAFE',col:'#c99a6a',iW:14,iD:11,H:3.6,ext:4.4,wall:0xe6d8c4,trim:0x5a3a24,sign:'#5a3a24'},
   salon:{name:'CUT & CURL SALON',col:'#ff8fd0',iW:14,iD:11,H:3.6,ext:4.6,wall:0xf0d9e6,trim:0xc2478f,sign:'#c2478f'},
-  flat:{name:'STARTER BUNGALOW',home:true,price:2500,col:'#ffffff',iW:10,iD:9,H:3.2,ext:3.7,wall:0xc9d8e0,trim:0x5a6a7a},
-  family:{name:'FAMILY HOUSE',home:true,price:12000,col:'#ffffff',iW:14,iD:11,H:3.4,ext:4.2,wall:0xe8d9b0,trim:0x8a3b2f},
-  mansion:{name:'VICE MANSION',home:true,price:100000,floors:3,col:'#ffffff',iW:36,iD:28,H:4.2,ext:13.4,wall:0xf2efe6,trim:0xb89a50}
+  flat:{name:'STARTER BUNGALOW',home:true,price:25000,col:'#ffffff',iW:10,iD:9,H:3.2,ext:3.7,wall:0xc9d8e0,trim:0x5a6a7a},
+  family:{name:'FAMILY HOUSE',home:true,price:90000,col:'#ffffff',iW:14,iD:11,H:3.4,ext:4.2,wall:0xe8d9b0,trim:0x8a3b2f},
+  mansion:{name:'NEON MANSION',home:true,price:500000,floors:3,col:'#ffffff',iW:36,iD:28,H:4.2,ext:13.4,wall:0xf2efe6,trim:0xb89a50},
+  penthouse:{name:'SKY PENTHOUSE',home:true,price:900000,floors:2,LHx:110,sky:1,col:'#ffffff',iW:30,iD:22,H:4.6,ext:5.2,wall:0xe8eef5,trim:0x22e4ff},
+  mall:{name:'NEON HEIGHTS MALL',col:'#ff2fa8',iW:34,iD:24,H:4.2,ext:18.2,floors:4,wall:0x2a2f4a,trim:0xff2fa8,sign:'#6a1a8a'}
 };
 const NEW_SHOPS={
   arcade:{name:'PIXEL PALACE ARCADE',label:'Arcade',letter:'A',neon:1,col:'#22e4ff',wall:0x2a1f4a,trim:0x22b8e0,sign:'#3a1a7a',floor:['#1c1638','#2b2058'],inner:0x2a2250},
@@ -469,6 +474,8 @@ const NEW_SHOPS={
   garage:{name:'TURBO TUNERS',label:'Car tuning',letter:'U',neon:2,col:'#9b5cff',wall:0x4a5260,trim:0xe8461e,sign:'#b8360e',floor:['#55585e','#4a4d52'],inner:0xb8bec6},
   jewel:{name:'STARLIGHT JEWELLERS',label:'Jeweller',letter:'J',neon:1,col:'#d8f4ff',wall:0x1f2a44,trim:0xd8b040,sign:'#14203a',floor:['#e8e4da','#d8d2c4'],inner:0x26324e}};
 for(const k in NEW_SHOPS){const n=NEW_SHOPS[k];POI_TYPES[k]={name:n.name,col:n.col,iW:14,iD:11,H:3.8,ext:5,wall:n.wall,trim:n.trim,sign:n.sign};}
+POI_TYPES.tech.floors=3;POI_TYPES.grocery.floors=2;POI_TYPES.clothes.floors=3;POI_TYPES.clothes.iW=20;POI_TYPES.clothes.iD=14;
+for(const k of['tech','grocery','clothes']){const Q=POI_TYPES[k];Q.ext=Q.floors*(Q.H+0.2)+0.6;}
 for(const k in POI_TYPES){const P=POI_TYPES[k];P.W=P.iW+0.8;P.D=P.iD+0.8;}
 const POI_LIST=[
   {t:'bank',i:0,j:0,f:'-z'},{t:'mart',i:-1,j:0,f:'-z'},{t:'gun',i:1,j:-1,f:'+z'},{t:'burger',i:0,j:-1,f:'+z'},{t:'cars',i:1,j:0,f:'-z'},{t:'grocery',i:-1,j:-1,f:'+z'},{t:'estate',i:-2,j:0,f:'-z'},{t:'flat',i:2,j:0,f:'-z'},{t:'family',i:-2,j:-1,f:'+z'},{t:'flat',i:3,j:-2,f:'+z'},{t:'family',i:-4,j:1,f:'+x'},{t:'mansion',i:6,j:6,f:'-z'},{t:'mansion',i:-7,j:-6,f:'+z'},{t:'bank',i:-4,j:3,f:'+x'},{t:'mart',i:3,j:2,f:'-x'},{t:'mart',i:-3,j:-3,f:'+z'},{t:'burger',i:2,j:3,f:'-z'},{t:'gun',i:-3,j:3,f:'-z'},{t:'mart',i:4,j:-4,f:'+x'},{t:'burger',i:-5,j:-1,f:'+x'},{t:'mart',i:1,j:4,f:'-z'},{t:'cars',i:-7,j:5,f:'+x'},{t:'cars',i:6,j:-3,f:'-x'},{t:'grocery',i:6,j:1,f:'-x'},{t:'grocery',i:-3,j:6,f:'-z'},{t:'gun',i:7,j:-7,f:'-x'},{t:'burger',i:-8,j:-2,f:'+x'},{t:'bank',i:4,j:-8,f:'+z'},{t:'mart',i:7,j:7,f:'-x'},{t:'burger',i:0,j:-7,f:'+z'},{t:'hospital',i:-2,j:1,f:'-z'},{t:'hospital',i:5,j:3,f:'-x'},{t:'hospital',i:-6,j:-4,f:'+z'},{t:'hospital',i:9,j:-2,f:'-x'},{t:'hospital',i:-10,j:4,f:'+x'},{t:'hospital',i:-11,j:-9,f:'+z'},{t:'cars',i:3,j:5,f:'-z'},{t:'cars',i:-9,j:-5,f:'+x'},{t:'cars',i:10,j:2,f:'-x'},{t:'cars',i:-1,j:9,f:'-z'},{t:'cars',i:-12,j:0,f:'+x'},{t:'cars',i:8,j:-9,f:'+z'},{t:'estate',i:2,j:-3,f:'+z'},{t:'estate',i:-5,j:5,f:'+x'},{t:'estate',i:7,j:3,f:'-x'},{t:'estate',i:-8,j:8,f:'-z'},{t:'estate',i:11,j:-5,f:'-x'},{t:'estate',i:-2,j:-8,f:'+z'},{t:'flat',i:4,j:1,f:'-z'},{t:'flat',i:-6,j:0,f:'+z'},{t:'flat',i:8,j:-1,f:'+z'},{t:'flat',i:-4,j:-5,f:'+x'},{t:'flat',i:1,j:7,f:'-x'},{t:'flat',i:-9,j:2,f:'+z'},{t:'flat',i:10,j:-8,f:'-z'},{t:'family',i:5,j:-1,f:'-z'},{t:'family',i:-5,j:2,f:'+z'},{t:'family',i:3,j:8,f:'-x'},{t:'family',i:-7,j:-2,f:'+z'},{t:'family',i:9,j:5,f:'-x'},{t:'family',i:-11,j:-3,f:'+x'},{t:'mansion',i:11,j:10,f:'-z'},{t:'mansion',i:-12,j:10,f:'+z'},{t:'mansion',i:-10,j:-11,f:'+x'},{t:'mansion',i:9,j:-11,f:'-z'},{t:'mansion',i:0,j:11,f:'-z'},{t:'mart',i:-6,j:6,f:'-z'},{t:'mart',i:8,j:4,f:'+x'},{t:'mart',i:-10,j:-1,f:'+z'},{t:'mart',i:0,j:-4,f:'+x'},{t:'mart',i:12,j:0,f:'-x'},{t:'mart',i:5,j:-6,f:'-z'},{t:'mart',i:-8,j:-8,f:'+x'},{t:'mart',i:-1,j:6,f:'-x'},{t:'mart',i:10,j:-4,f:'+z'},{t:'mart',i:-12,j:6,f:'+x'},{t:'mart',i:3,j:-10,f:'+x'},{t:'mart',i:-4,j:10,f:'-z'},{t:'grocery',i:8,j:8,f:'-z'},{t:'grocery',i:-6,j:-7,f:'+x'},{t:'grocery',i:-2,j:4,f:'+x'},{t:'grocery',i:11,j:6,f:'-x'},{t:'grocery',i:-10,j:-5,f:'+z'},{t:'grocery',i:4,j:11,f:'-z'},{t:'burger',i:-1,j:-4,f:'+z'},{t:'burger',i:6,j:4,f:'-z'},{t:'burger',i:-6,j:8,f:'+x'},{t:'burger',i:9,j:0,f:'+z'},{t:'burger',i:-9,j:-8,f:'-x'},{t:'burger',i:2,j:-11,f:'+z'},{t:'burger',i:12,j:-9,f:'-x'},{t:'gun',i:-5,j:-9,f:'+z'},{t:'gun',i:8,j:10,f:'-x'},{t:'gun',i:-11,j:8,f:'+x'},{t:'gun',i:11,j:-1,f:'-z'},{t:'bank',i:11,j:3,f:'-x'},{t:'bank',i:-8,j:-4,f:'+z'},{t:'bank',i:-1,j:-11,f:'+z'},{t:'hospital',i:14,j:6,f:'-x'},{t:'hospital',i:-15,j:-6,f:'+x'},{t:'hospital',i:3,j:15,f:'-z'},{t:'hospital',i:-3,j:-15,f:'+z'},{t:'cars',i:13,j:-6,f:'-x'},{t:'cars',i:-14,j:7,f:'+x'},{t:'cars',i:0,j:14,f:'-z'},{t:'cars',i:-4,j:-14,f:'+z'},{t:'estate',i:14,j:-1,f:'-x'},{t:'estate',i:-15,j:1,f:'+x'},{t:'estate',i:7,j:14,f:'-z'},{t:'estate',i:-8,j:-14,f:'+z'},{t:'mart',i:15,j:3,f:'-x'},{t:'mart',i:-16,j:-3,f:'+x'},{t:'mart',i:10,j:13,f:'-z'},{t:'mart',i:-10,j:13,f:'-z'},{t:'mart',i:13,j:-12,f:'-x'},{t:'mart',i:-13,j:-13,f:'+z'},{t:'mart',i:5,j:-14,f:'+z'},{t:'mart',i:-6,j:15,f:'-z'},{t:'mart',i:15,j:9,f:'-x'},{t:'mart',i:-15,j:11,f:'+x'},{t:'grocery',i:13,j:-3,f:'-x'},{t:'grocery',i:-14,j:-9,f:'+x'},{t:'grocery',i:8,j:15,f:'-z'},{t:'grocery',i:-2,j:-16,f:'+z'},{t:'burger',i:14,j:12,f:'-x'},{t:'burger',i:-16,j:4,f:'+x'},{t:'burger',i:11,j:-15,f:'+z'},{t:'burger',i:-12,j:-16,f:'+z'},{t:'gun',i:15,j:-6,f:'-x'},{t:'gun',i:-14,j:14,f:'+x'},{t:'bank',i:13,j:8,f:'-x'},{t:'bank',i:-14,j:-2,f:'+x'},{t:'flat',i:12,j:-2,f:'-x'},{t:'flat',i:-13,j:3,f:'+x'},{t:'flat',i:6,j:12,f:'-x'},{t:'flat',i:-9,j:12,f:'-z'},{t:'flat',i:15,j:-10,f:'-x'},{t:'flat',i:-16,j:-12,f:'+x'},{t:'family',i:13,j:2,f:'-x'},{t:'family',i:-13,j:-7,f:'+x'},{t:'family',i:9,j:-13,f:'-z'},{t:'family',i:-11,j:10,f:'-z'},{t:'family',i:14,j:-8,f:'-x'},{t:'family',i:0,j:-15,f:'+z'},{t:'mansion',i:15,j:15,f:'-z'},{t:'mansion',i:-16,j:15,f:'+z'},{t:'mansion',i:-16,j:-16,f:'+x'},{t:'mansion',i:15,j:-15,f:'-x'},{t:'mansion',i:12,j:14,f:'-z'}];
@@ -476,7 +483,7 @@ const POI_LIST=[
 [['tech',3,1,'-z'],['tech',-3,2,'+z'],['tech',5,5,'-x'],['tech',-6,3,'+x'],['tech',7,-5,'-z'],['clothes',-1,3,'+z'],['clothes',4,2,'-x'],['clothes',-4,2,'+x'],['clothes',6,-5,'+z'],['clothes',-5,-3,'-z'],['pizza',1,3,'-z'],['pizza',-2,3,'+x'],['pizza',3,3,'+z'],['pizza',-4,0,'-x'],['pizza',5,1,'+z'],['cafe',0,3,'-x'],['cafe',-2,2,'+z'],['cafe',2,2,'-z'],['cafe',-3,4,'+x'],['cafe',4,4,'-x'],['cafe',6,2,'-z']].forEach(q=>POI_LIST.push({t:q[0],i:q[1],j:q[2],f:q[3]}));
 { // spread the new shops across town, a few close to where you start
   const used=new Set(POI_LIST.map(p=>p.i+','+p.j).concat(['2,-6','-2,-5'])),faces=['+z','-z','+x','-x'],R=mulberry32(77);
-  const near=[['icecream',0,0],['arcade',-1,0],['garage',1,-1],['club',-2,-1],['gym',2,1],['jewel',-1,-2]];
+  const near=[['mall',2,2],['penthouse',-2,2],['penthouse',3,-3],['icecream',0,0],['arcade',-1,0],['garage',1,-1],['club',-2,-1],['gym',2,1],['jewel',-1,-2]];
   const place=(t,i,j)=>{for(let r=0;r<6;r++)for(let di=-r;di<=r;di++)for(let dj=-r;dj<=r;dj++){const a=i+di,b=j+dj,k=a+','+b;if(used.has(k))continue;used.add(k);POI_LIST.push({t,i:a,j:b,f:b>=0?'-z':'+z'});return;}};
   for(const n of near)place(...n);
   for(const t in NEW_SHOPS)for(let n=0;n<6;n++)place(t,Math.floor(R()*30)-15,Math.floor(R()*30)-15);
@@ -606,6 +613,8 @@ function buildPOI(def,rec){
     WB.add(GEO.box,T.clone().multiply(mx(0,3.2,D/2+0.75,0,0.22,0,W*0.86,0.1,1.5)),trimM,true);
     for(let k=0;k<(def.t==='hospital'?0:3);k++)L(wr(-W/2+2,W/2-2),H+1.0,wr(-D/2+2,D/2-2),wr(1.5,3),1.3,wr(1.5,2.5),MAT.metal);
   }
+  if(P.sky){const y0=H+0.5,y1=P.LHx+0.22,gm=new THREE.MeshStandardMaterial({color:lc(0x7ec8ff),emissive:lc(0x22e4ff),emissiveIntensity:0.25,roughness:0.1,metalness:0.8,transparent:true,opacity:0.55});
+    L(0,(y0+y1)/2,0,5.5,y1-y0,5.5,trimM,true);L(0,y1+P.H/2+0.1,0,W+0.6,P.H+0.5,D+0.6,gm,false);L(0,y1+P.H+0.55,0,W+1.4,0.4,D+1.4,trimM,true);}
   if(NEW_SHOPS[def.t]){const n=NEON[NEW_SHOPS[def.t].neon];L(0,H+0.5,D/2+0.2,W,0.14,0.14,n,false);L(0,3.0,D/2+0.12,W,0.1,0.1,n,false);for(const s of[-1,1])L(s*(W/2+0.12),H/2,D/2+0.12,0.14,H,0.14,n,false);}
   if(def.t==='bank'){
     for(let k=-3;k<=3;k++){if(!k)continue;WB.add(GEO.cyl,T.clone().multiply(mx(k*3.6,H/2,D/2+1.2,0,0,0,0.45,H,0.45)),stdMat(0xe6e0d0,0.6),true);const p=toW(k*3.6,D/2+1.2);addCollider(p.x-0.4,p.x+0.4,p.z-0.4,p.z+0.4,H,'poi');}
@@ -845,6 +854,8 @@ const CAR_TYPES={
   police:{len:4.7,wid:1.88,hgt:0.64,cabLen:2.4,cabH:0.6,cabOff:-0.2,maxSpeed:50,accel:23,brake:36,turn:2.6,mass:1.1},
   taxi:{len:4.6,wid:1.86,hgt:0.62,cabLen:2.35,cabH:0.6,cabOff:-0.2,maxSpeed:44,accel:18,brake:33,turn:2.5,mass:1},
   muscle:{len:4.8,wid:1.98,hgt:0.58,cabLen:1.9,cabH:0.5,cabOff:-0.45,maxSpeed:55,accel:27,brake:36,turn:2.5,mass:1.15},
+  huracan:{len:4.52,wid:1.95,hgt:0.42,cabLen:1.55,cabH:0.4,cabOff:0.1,maxSpeed:110,accel:72,brake:60,turn:3.0,mass:0.95},
+  aventador:{len:4.8,wid:2.05,hgt:0.4,cabLen:1.5,cabH:0.38,cabOff:0.12,maxSpeed:130,accel:90,brake:64,turn:2.95,mass:1},
   super:{len:4.5,wid:2.0,hgt:0.46,cabLen:1.7,cabH:0.44,cabOff:0.05,maxSpeed:72,accel:38,brake:46,turn:2.8,mass:0.95}
 };
 function colored(g,v){const n=g.attributes.position.count,c=new Float32Array(n*3).fill(v);g.setAttribute('color',new THREE.BufferAttribute(c,3));return g;}
@@ -880,7 +891,7 @@ const cars=[];
 function buildCarMesh(spec,colorHex,kind){
   if(kind==='moto'||kind==='heli'||kind==='plane')return vehMesh(kind,colorHex);
   const S=spec,group=new THREE.Group(),tilt=new THREE.Group();group.add(tilt);
-  const y0=0.24,L=S.len,low=kind==='sport'||kind==='super',boxy=kind==='suv'||kind==='hatch';
+  const y0=0.24,L=S.len,low=kind==='sport'||kind==='super'||kind==='huracan'||kind==='aventador',boxy=kind==='suv'||kind==='hatch';
   const cy0=y0+S.hgt;
   const sm=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
   const body=[];const NS=44;
@@ -904,7 +915,7 @@ function buildCarMesh(spec,colorHex,kind){
     roof.push({z,w:S.wid*0.34*(1-0.12*e),top:cy0+S.cabH-0.012-0.025*e,bot:cy0+S.cabH-0.085});}
   paint.push({g:loft(roof,24,3)});
   for(const sx of[-1,1]){const pillar=new THREE.BoxGeometry(0.05,S.cabH*0.9,0.11);paint.push({g:pillar,m:mx(sx*S.wid*0.405,cy0+S.cabH*0.42,cz,0,0,sx*0.17)});}
-  if(low){paint.push({g:new THREE.BoxGeometry(S.wid*0.86,0.05,0.34),m:mx(0,cy0+(kind==='super'?0.2:0.13),-L/2+0.3)});
+  if(low){paint.push({g:new THREE.BoxGeometry(S.wid*0.86,0.05,0.34),m:mx(0,cy0+((kind==='super'||kind==='aventador')?0.2:0.13),-L/2+0.3)});
     for(const sx of[-1,1])paint.push({g:new THREE.BoxGeometry(0.07,0.2,0.2),m:mx(sx*S.wid*0.32,cy0+0.07,-L/2+0.32)});}
   const ell=(sx,sy,sz,x,y,z)=>({g:GEO.sph,m:mx(x,y,z,0,0,0,sx,sy,sz)});
   const trim=[{g:new THREE.BoxGeometry(S.wid*0.9,0.09,L*0.36),m:mx(0,y0+0.06,0)}],hl=[],tl=[],chrome=[];
@@ -1113,9 +1124,9 @@ const FY=0.22; // indoor floor height
 const BUILDINGS=pois;
 function buildInterior(rec){
   const type=rec.type,P=POI_TYPES[type],W=P.iW,D=P.iD,H=P.H,a=rec.face,C=rec.center,toW=rec.toW;
-  const I={type,rec,W,D,H,cols:[],floors:P.floors||1,LH:H+0.2,home:!!P.home,points:[],staffDefs:[],custDefs:[],group:new THREE.Group(),stacks:[],vaultDoor:null,vaultCol:null,__door:rec.outPt,robbed:{},looted:{},leftAt:-1e9,active:false};
+  const I={type,rec,W,D,H,cols:[],floors:P.floors||1,LH:P.LHx||H+0.2,home:!!P.home,points:[],staffDefs:[],custDefs:[],group:new THREE.Group(),stacks:[],vaultDoor:null,vaultCol:null,__door:rec.outPt,robbed:{},looted:{},leftAt:-1e9,active:false};
   scene.add(I.group);rec.I=I;
-  let CF=0;const LH=H+0.2;
+  let CF=0;const LH=P.LHx||H+0.2;
   const IB=new Batch(),T=mx(C.x,0,C.z,a);
   const put=(geo,x,y,z,sx,sy,sz,mat,cast,ry)=>IB.add(geo,T.clone().multiply(mx(x,y+FY+CF*LH,z,ry||0,0,0,sx,sy,sz)),mat,cast!==false);
   const add=(x,y,z,sx,sy,sz,mat,ry,cast)=>put(GEO.box,x,y,z,sx,sy,sz,mat,cast,ry);
@@ -1200,7 +1211,7 @@ function buildInterior(rec){
     I.custDefs=[{x:-5,z:4},{x:3,z:2}];
   }
   if(type==='cars'){
-    const stock=[['hatch',1500,0xf0c020,-8.5,-4],['sedan',3000,0x2c6fd0,0,-4],['suv',6000,0x2f6a3a,8.5,-4],['muscle',11000,0xd9561e,-8.5,3.4],['super',40000,0x8a1fc8,8.5,3.4]];
+    const stock=[['hatch',10000,0xf0c020,-8.5,-4],['sedan',20000,0x2c6fd0,0,-4],['suv',35000,0x2f6a3a,8.5,-4],['muscle',60000,0xd9561e,-8.5,3.4],['huracan',350000,0x7ee016,0,3.4],['aventador',550000,0xf0a000,8.5,3.4]];
     for(const[kind,price,colr,x,z]of stock){
       const m=buildCarMesh(CAR_TYPES[kind],colr,kind),p=toW(x,z);m.group.position.set(p.x,FY+0.06,p.z);m.group.rotation.y=a;I.group.add(m.group);
       put(GEO.cyl,x,0.03,z,2.9,0.06,2.9,stdMat(0x3a3f4a,0.3,0.5),false);
@@ -1320,21 +1331,43 @@ function buildInterior(rec){
   }
   const NF=I.floors;
   if(NF>1){
-    const hx=W/2,hz=D/2,fab=stdMat(P.trim,0.95),wht=stdMat(0xf2f0ea,0.9),blk=stdMat(0x15171a,0.4,0.5),scr=new THREE.MeshStandardMaterial({color:lc(0x112233),emissive:lc(0x4aa8ff),emissiveIntensity:0.9,roughness:0.2});
+    const PH=type==='penthouse',hx=W/2,hz=D/2,fab=stdMat(P.trim,0.95),wht=stdMat(0xf2f0ea,0.9),blk=stdMat(0x15171a,0.4,0.5),scr=new THREE.MeshStandardMaterial({color:lc(0x112233),emissive:lc(0x4aa8ff),emissiveIntensity:0.9,roughness:0.2});
     const shellUp=()=>{IB.add(tiledBox(W,0.06,D,3),T.clone().multiply(mx(0,FY-0.02+CF*LH,0)),fm,false,true);add(0,H+0.08,0,W,0.16,D,cm,0,true);
       for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)add(-W/2+(i+0.5)*W/nx,H-0.02,-D/2+(j+0.5)*D/nz,1.6,0.05,0.6,LP,0,false);
-      add(0,H/2,-D/2+0.04,W,H,0.08,wm,0,false);add(-W/2+0.04,H/2,0,0.08,H,D,wm,0,false);add(W/2-0.04,H/2,0,0.08,H,D,wm,0,false);add(0,H/2,D/2-0.1,W,H,0.08,wm,0,false);
+      {const WM=PH&&CF>0?GLS:wm;add(0,H/2,-D/2+0.04,W,H,0.08,WM,0,false);add(-W/2+0.04,H/2,0,0.08,H,D,WM,0,false);add(W/2-0.04,H/2,0,0.08,H,D,WM,0,false);add(0,H/2,D/2-0.1,W,H,0.08,WM,0,false);}
       add(0,0.5,-D/2+0.1,W,1.0,0.04,tm,0,false);add(-W/2+0.1,0.5,0,0.04,1.0,D,tm,0,false);add(W/2-0.1,0.5,0,0.04,1.0,D,tm,0,false);};
-    const stairs=(f,up,down)=>{
+    const stairs=(f,up,down)=>{if(!I.home||PH)return;
       if(up){for(let k=0;k<12;k++)add(-9,(k+1)*LH/24,-2.5-k*0.5,2.0,(k+1)*LH/12,0.5,wood,0,false);col(-10,-8,-8.8,-2.2,LH);
         const o={k:'stairs',r:1.8,to:f+1,label:'Go upstairs'};pt(o,-8.5,-1.2);const d=toW(-6,-4);o.tx=d.x;o.tz=d.z;}
       if(down){const o={k:'stairs',r:1.6,to:f-1,label:'Go downstairs'};pt(o,-7,-9.3);const d=toW(-6.5,0.5);o.tx=d.x;o.tz=d.z;}};
     const bed=(x,z)=>{solid(x,0.3,z,2.2,0.6,3.0,wood);add(x,0.68,z+0.1,2.1,0.18,2.7,fab,0,false);put(GEO.sph,x,0.86,z-1.1,0.7,0.16,0.34,wht,false);add(x,1.1,z-1.6,2.3,1.3,0.14,wood,0,false);};
-    CF=0;stairs(0,true,false);
-    solid(12,0.45,-8,6,0.9,2.2,wood);for(const cx of[-2,0,2])for(const sg of[-1,1])solid(12+cx,0.3,-8+sg*1.7,0.7,0.6,0.7,fab);
-    solid(-12,0.6,6,2.4,1.2,1.6,MAT.dark);
-    for(let f=1;f<NF;f++){CF=f;shellUp();stairs(f,f<NF-1,true);
-      if(f===1){bed(13,-10);pt({k:'sleep',r:2.4},10,-10);bed(13,2);bed(-14,10);solid(-hx+0.55,1.1,-2,0.8,2.2,2.4,wood);pt({k:'ward',r:1.8},-hx+1.6,-2);
+    const GLS=new THREE.MeshStandardMaterial({color:lc(0xa8d8ff),transparent:true,opacity:0.14,roughness:0.05,depthWrite:false}),
+      DOORM=new THREE.MeshStandardMaterial({color:lc(0xb8c0c8),emissive:lc(0x4aa8ff),emissiveIntensity:0.55,metalness:0.7,roughness:0.3}),stp=stdMat(0x8e949c,0.4,0.7),yel=stdMat(0xf0c040,0.5);
+    const lx=hx-1.7,lz=hz-2.0;I.lift=toW(lx,lz-2.9);
+    I.fnames=PH?['Lobby','Sky Penthouse  —  city view']:type==='mall'?['Ground  —  Food & Mart','Level 2  —  Fashion','Level 3  —  Tech & Arms','Level 4  —  Sky Lounge']:['Ground floor','Level 2','Level 3'];
+    const vertical=f=>{
+      solid(lx,H/2,lz,2.4,H,2.4,steel);add(lx,1.25,lz-1.22,1.7,2.4,0.05,DOORM,0,false);add(lx+1.5,1.4,lz-1.22,0.12,0.2,0.05,yel,0,false);
+      pt({k:'elev',r:1.9},lx,lz-2.3);
+      if(PH||I.home)return;
+      const x0=-hx+1.1,zE=-hz+1.2,len=Math.min(6,D-6),zS=zE+len;
+      if(f<NF-1){for(let k=0;k<12;k++)add(x0,(k+1)*LH/24,zS-(k+0.5)*len/12,1.6,(k+1)*LH/12,len/12,wood,0,false);col(x0-0.8,x0+0.8,zE,zS,LH);
+        const o={k:'stairs',r:1.3,to:f+1,label:'Go upstairs'};pt(o,x0,zS+0.9);const d=toW(x0+2.4,zE+1.2);o.tx=d.x;o.tz=d.z;}
+      if(f>0){const o={k:'stairs',r:1.3,to:f-1,label:'Go downstairs'};pt(o,x0,zE+0.2);const d=toW(x0+1,zS+3);o.tx=d.x;o.tz=d.z;}
+      if(type==='mall'){const xu=-2.6,xd=-0.6,zN=-4,zZ=4,L2=zZ-zN,ang=Math.atan2(LH,L2),Lr=Math.hypot(L2,LH);
+        if(f<NF-1){for(const x of[xu,xd]){IB.add(GEO.box,T.clone().multiply(mx(x,FY+CF*LH+LH/2,(zN+zZ)/2,0,ang,0,1.1,0.14,Lr)),stp,false);
+            for(const s of[-0.62,0.62])IB.add(GEO.box,T.clone().multiply(mx(x+s,FY+CF*LH+LH/2+0.5,(zN+zZ)/2,0,ang,0,0.08,0.9,Lr)),yel,false);}
+          col(xu-0.8,xd+0.8,zN,zZ-0.3,LH);
+          const o={k:'stairs',auto:1,r:1.1,to:f+1,label:'Escalator up  ▲'};pt(o,xu,zZ+0.7);const d=toW(xu,zN-1.8);o.tx=d.x;o.tz=d.z;}
+        if(f>0){const o={k:'stairs',auto:1,r:1.1,to:f-1,label:'Escalator down  ▼'};pt(o,xd,zN-0.6);const d=toW(xd,zZ+1.9);o.tx=d.x;o.tz=d.z;}}
+    };
+    const KM={mall:[['burger','mart'],['clothes','jewel'],['tech','gun'],['club','arcade']],tech:[0,['techpro'],['vrlounge']],grocery:[0,['deli']],clothes:[0,['luxe'],['couture']]}[type]||[],KC=[0xd9534f,0x3a6ab0,0x5cb85c,0xf0ad4e];
+    const shopFloor=f=>{(KM[f]||[]).forEach((menu,i)=>{const x=(i?1:-1)*Math.min(hx*0.4,8);solid(x,0.52,-hz+2.2,3.2,1.05,1.1,stdMat(KC[(f+i)%4],0.5));add(x,1.35,-hz+1.7,0.8,0.5,0.4,MAT.dark,0,false);pt({k:'shop',r:2.6,menu},x,-hz+3.9);});
+      if(type==='mall'){solid(0,0.3,hz-4,5,0.6,1.2,stdMat(0x2a2f4a,0.8));add(0,0.8,hz-3.5,5,0.7,0.2,stdMat(0xff2fa8,0.8),0,false);}};
+    CF=0;stairs(0,true,false);vertical(0);if(!I.home)shopFloor(0);
+    if(I.home){solid(12,0.45,-8,6,0.9,2.2,wood);for(const cx of[-2,0,2])for(const sg of[-1,1])solid(12+cx,0.3,-8+sg*1.7,0.7,0.6,0.7,fab);
+    solid(-12,0.6,6,2.4,1.2,1.6,MAT.dark);}
+    for(let f=1;f<NF;f++){CF=f;shellUp();stairs(f,f<NF-1,true);vertical(f);
+      if(!I.home)shopFloor(f);else if(f===1){bed(13,-10);pt({k:'sleep',r:2.4},10,-10);bed(13,2);bed(-14,10);solid(-hx+0.55,1.1,-2,0.8,2.2,2.4,wood);pt({k:'ward',r:1.8},-hx+1.6,-2);
         solid(0,0.32,8,5,0.64,1.2,fab);add(0,0.8,8.6,5,0.7,0.2,fab,0,false);add(0,0.015,2,8,0.02,6,fab,0,false);}
       else{solid(6,0.45,-4,4.6,0.9,2.6,stdMat(0x1f6a3a,0.9));add(6,0.95,-4,4.2,0.04,2.2,stdMat(0x2a8a4a,0.9),0,false);
         solid(14,0.55,8,6,1.1,1.0,tm);add(0,2.4,-hz+0.12,7,2.6,0.1,blk,0,false);add(0,2.4,-hz+0.19,6.7,2.4,0.03,scr,0,false);
@@ -1349,7 +1382,7 @@ function buildInterior(rec){
 function buildAllInteriors(){for(const r of pois)buildInterior(r);}
 function buildingAt(x,z){for(const r of pois){const b=r.rect;if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1)return r;}return null;}
 // ================= STATE =================
-const S={started:false,cash:500,bank:0,hp:100,armor:0,wanted:0,heat:0,decay:0,inside:null,car:null,menu:null,alarm:null,dead:0,timeScale:1,slow:0,
+const S={started:false,cash:50000,bank:0,hp:100,armor:0,wanted:0,heat:0,decay:0,inside:null,car:null,menu:null,alarm:null,dead:0,timeScale:1,slow:0,
   hour:17.6,cam:0,camYaw:0,camPitch:0.22,camOff:0,aim:false,hold:null,holdT:0,fade:0,pendingFn:null,copDelay:0,stats:{kills:0,robbed:0,heists:0},owned:new Set(),home:null,carType:'sport',carColor:0xc0392b,myCar:null,bigMap:false};
 const P={x:35,z:8.2,y:0,vy:0,yaw:0,face:0,vx:0,vz:0,phase:0,punch:0,punchCd:0,spd:0,hit:0,human:null,anim:{phase:0,spd:0,aim:false,hands:false,punch:0,dead:0,yoff:0},hurtT:0};
 P.human=makeHuman({shirt:0xf2f2f2,jacket:0xb8232f,pants:0x24344f,hair:0x15110e,skin:0xd9a878,fem:false,style:'short'});scene.add(P.human.group);
@@ -1367,7 +1400,7 @@ function msg(t,ms){const e=$('msg');e.textContent=t;e.style.opacity=1;clearTimeo
 function setPrompt(t){const e=$('prompt');if(t){e.textContent=t;e.style.opacity=1;}else e.style.opacity=0;}
 function setWanted(n){n=clamp(n,0,5);if(n>S.wanted){S.wanted=n;S.heat=0;S.decay=0;msg('WANTED LEVEL '+n,1400);}else if(n<S.wanted){S.wanted=n;}}
 function addWanted(n){setWanted(Math.max(S.wanted,0)+0>=0?Math.max(S.wanted,Math.min(5,S.wanted+n)):0);}
-function giveCash(n){S.cash+=n;SFX.cash();floatMsg('+'+fmt$(n));}
+function giveCash(n){n=Math.round(n*EARN);S.cash+=n;SFX.cash();floatMsg('+'+fmt$(n));}
 let floatT=null;function floatMsg(t){const e=$('cashbox');e.dataset.f=t;clearTimeout(floatT);e.style.transform='scale(1.25)';floatT=setTimeout(()=>e.style.transform='',260);}
 function hurtPlayer(d,src){if(S.dead)return;if(S.armor>0){const a=Math.min(S.armor,d*0.6);S.armor-=a;d-=a;}S.hp-=d;P.hurtT=0.5;$('vignette').style.opacity=Math.min(1,0.5+d/30);
   if(S.hp<=0){S.hp=0;killPlayer();}}
@@ -1919,7 +1952,7 @@ function startInCar(home){
 function buyCar(p){
   if(S.cash<p.price){SFX.deny();msg('Not enough cash — you need '+fmt$(p.price),1800);return;}
   S.cash-=p.price;S.carType=p.kind;S.carColor=p.color;const s=curbSpot(S.rec);deliverCar(p.kind,p.color,s.x,s.z,s.a);
-  SFX.buy();msg('Bought the '+p.kind.toUpperCase()+' — it\'s parked right outside',2600);
+  SFX.buy();msg('Bought the '+carName(p.kind)+' — it\'s parked right outside',2600);
 }
 function buyHome(rec){
   const P0=rec.P;
@@ -1969,10 +2002,16 @@ function newOutfit(sh,pa){S.fit={s:sh,p:pa};scene.remove(P.human.group);disposeH
 const gadget=(id,n)=>()=>{if(S.gear.has(id)){msg('Already owned',900);return false;}S.gear.add(id);msg(n+' delivered. Use it on your sofa at home',2400);return true;};
 const heal=n=>{S.hp=Math.min(100,S.hp+n);};
 function ownWeapon(i,ammo){const W=WEAP[i];if(W.own){msg('Already owned — buy ammo',1000);return false;}W.own=true;W.ammo=W.mag;W.res=ammo;wi=i;return true;}
-function menuDef(kind){
+function menuDef0(kind){
   const full=()=>{if(S.hp>=100){msg('Already at full health',900);return false;}return true;};
   const eat=n=>()=>{if(!full())return false;heal(n);return true;};
-  const arc=(cost,chance,prize)=>()=>{if(Math.random()<chance){giveCash(prize);msg('YOU WIN '+fmt$(prize)+'!',1600);}else msg('GAME OVER - try again',1200);return true;};
+  const arc=(cost,chance,prize)=>()=>{if(Math.random()<chance){giveCash(prize);msg('YOU WIN '+fmt$(prize*EARN)+'!',1600);}else msg('GAME OVER - try again',1200);return true;};
+  const UP={techpro:['BYTE & BOLT — PRO FLOOR',[['8K cinema TV',900,gadget('tv','8K TV')],['Studio laptop',1400,gadget('laptop','Studio laptop')],['Pro gaming rig',2500,gadget('pc','Pro gaming rig')]]],
+    vrlounge:['VR LOUNGE',[['VR headset',1800,gadget('console','VR headset')],['Drone',1200,()=>{msg('Drone delivered',1500);return true;}],['Phone Pro Max  (jobs +15%)',2200,()=>{if(S.phoneUp){msg('Already upgraded',900);return false;}S.phoneUp=true;return true;}]]],
+    deli:['FRESH FIELDS DELI',[['Truffle tasting  (+25 HP)',45,()=>{heal(25);return true;}],['Wagyu steak  (+60 HP)',60,()=>{heal(60);return true;}],['Sushi platter  (full health)',90,()=>{if(S.hp>=100){msg('Already at full health',900);return false;}S.hp=100;return true;}]]],
+    luxe:['THREADZ — DESIGNER',[['Velvet blazer',900,()=>newOutfit(0x5a1a3a,0x15151a)],['Gold bomber',1100,()=>newOutfit(0xd8b040,0x1c1c22)],['White tux',1500,()=>newOutfit(0xf2f2f2,0x1c1c22)]]],
+    couture:['THREADZ — COUTURE ROOM',[['Midnight couture',2500,()=>newOutfit(0x14163a,0x14163a)],['Diamond-white suit',3500,()=>newOutfit(0xe8f4ff,0xe8f4ff)],['Royal purple set',3000,()=>newOutfit(0x6a2fc8,0x1c1c22)]]]};
+  if(UP[kind])return{title:UP[kind][0],items:UP[kind][1]};
   if(kind==='arcade')return{title:'PIXEL PALACE ARCADE',items:[['Claw machine  (win $40)',5,arc(5,0.18,40)],['Pinball  (win $60)',8,arc(8,0.24,60)],['Street racer  (win $50)',10,arc(10,0.28,50)],['Dance mat  (win $90)',20,arc(20,0.3,90)],['Mega jackpot  (win $2,000)',100,arc(100,0.045,2000)]]};
   if(kind==='club')return{title:'NEON TIGER CLUB',items:[['Mocktail  (+10 HP)',12,eat(10)],['Loaded nachos  (+30 HP)',18,eat(30)],['VIP booth  (health + armor)',250,()=>{S.hp=100;S.armor=100;return true;}],['Fireworks show',150,()=>{startFireworks(14);return true;}],['Skip to midnight',20,()=>{S.hour=0;return true;}]]};
   if(kind==='icecream')return{title:'FROSTY SCOOPS',items:[['Single scoop  (+10 HP)',4,eat(10)],['Double cone  (+20 HP)',7,eat(20)],['Sundae  (+40 HP)',13,eat(40)],['Banana split  (full health)',24,()=>{if(!full())return false;S.hp=100;return true;}]]};
@@ -1991,12 +2030,15 @@ function menuDef(kind){
   if(kind==='burger')return{title:'BURGER BARN',items:[['Burger  (+25 HP)',12,()=>{heal(25);return true;}],['Meal deal  (+55 HP)',26,()=>{heal(55);return true;}],['Milkshake  (+10 HP)',9,()=>{heal(10);return true;}]]};
   if(kind==='gun')return{title:'BULLSEYE ARMS',items:[['SMG  (30 rnd mags)',900,()=>ownWeapon(2,120)],['Shotgun  (6 shell tube)',1200,()=>ownWeapon(3,30)],['Ammo refill  (all guns)',120,()=>{for(const w of WEAP)if(w.own&&w.mag){w.res=Math.max(w.res,w.mag*5);}return true;}],['Pistol  (12 rnd mags)',250,()=>ownWeapon(1,48)]]};
   if(kind==='grocery')return{title:'FRESH FIELDS GROCERY',items:[['Apple  (+8 HP)',3,()=>{heal(8);return true;}],['Sandwich  (+25 HP)',10,()=>{heal(25);return true;}],['Fruit basket  (+50 HP)',20,()=>{heal(50);return true;}],['Family feast  (full health)',40,()=>{if(S.hp>=100){msg('Already at full health',900);return false;}S.hp=100;return true;}]]};
-  if(kind==='hospital')return{title:'VICE GENERAL HOSPITAL',items:[['First aid  (+40 HP)',25,()=>{if(S.hp>=100){msg('Already at full health',900);return false;}heal(40);return true;}],['Full treatment  (full health)',70,()=>{if(S.hp>=100){msg('Already at full health',900);return false;}S.hp=100;return true;}],['Trauma kit  (health + armor)',220,()=>{S.hp=100;S.armor=100;return true;}]]};
+  if(kind==='hospital')return{title:'NEON GENERAL HOSPITAL',items:[['First aid  (+40 HP)',25,()=>{if(S.hp>=100){msg('Already at full health',900);return false;}heal(40);return true;}],['Full treatment  (full health)',70,()=>{if(S.hp>=100){msg('Already at full health',900);return false;}S.hp=100;return true;}],['Trauma kit  (health + armor)',220,()=>{S.hp=100;S.armor=100;return true;}]]};
   if(kind==='estate')return{title:'KEYSTONE HOMES  —  FOR SALE',items:homeList().flatMap(r=>{const own=S.owned.has(r),d=Math.round(Math.hypot(r.door.x-S.rec.door.x,r.door.z-S.rec.door.z));
     return[[r.name+'  ('+d+' m away)'+(own?'  ✔ OWNED':''),own?0:r.P.price,()=>{if(S.owned.has(r)){S.home=r;msg('Home set — you respawn here',1500);return false;}if(buyHome(r)){S.cash+=r.P.price;return true;}return false;}],
       ['   ↳ Preview '+r.name+' inside',0,()=>{S.menu=null;$('menu').style.display='none';startPreview(r);return true;}]];})};
   if(kind==='atm')return{title:'ATM  —  BALANCE '+fmt$(S.bank),items:[['Deposit all cash',0,()=>{if(S.cash<=0)return false;S.bank+=S.cash;S.cash=0;return true;}],['Withdraw $500',0,()=>{const n=Math.min(500,S.bank);if(n<=0)return false;S.bank-=n;S.cash+=n;return true;}],['Withdraw all',0,()=>{if(S.bank<=0)return false;S.cash+=S.bank;S.bank=0;return true;}]]};
 }
+function elevDef(){const I=S.inside;if(!I||!I.fnames)return{title:'ELEVATOR',items:[]};
+  return{title:'ELEVATOR',items:I.fnames.map((n,f)=>[n+(f===S.floor?'   ◀ you are here':''),0,()=>{if(f===S.floor)return false;S.menu=null;$('menu').style.display='none';fadeTo(()=>goFloor(I,f,I.lift.x,I.lift.z));return true;}])};}
+function menuDef(kind){if(kind==='elevator')return elevDef();const d=menuDef0(kind);if(kind==='atm'||kind==='estate')return d;d.items=d.items.map(it=>[it[0],it[1]*PM,it[2]]);return d;}
 function openMenu(kind){S.menu={kind,def:menuDef(kind)};if(document.exitPointerLock)try{document.exitPointerLock();}catch(_){}renderMenu();}
 function renderMenu(){const m=S.menu,e=$('menu');m.def=menuDef(m.kind);e.style.display='block';
   e.innerHTML='<h2>'+m.def.title+'</h2>'+m.def.items.map((it,i)=>'<div class="it" data-i="'+i+'"><span><b>'+(i+1)+'</b>'+it[0]+'</span><span>'+(it[1]?fmt$(it[1]):'')+'</span></div>').join('')+'<div class="ft">Cash '+fmt$(S.cash)+'   ·   click an item or press its number  ·  E / F / Esc to close</div>';}
@@ -2057,12 +2099,14 @@ function updateInteract(dt){
       if(p.k==='rob'){const st=I.staffActors[p.staff];if(!st)continue;
         if(I.robbed[p.staff]){if(!shown)prompt='Register is empty';continue;}
         if(st.state==='dead'){prompt='Hold E — LOOT REGISTER';shown=true;holdAction('loot'+p.staff,1.8,'LOOTING REGISTER',()=>{I.robbed[p.staff]=true;const d=st.def;giveCash(Math.round(rnd(d.amount[0],d.amount[1])*0.8));triggerAlarm();});break;}
-        if(st.state==='hands'||st.state==='robbed'){prompt='Hold E — ROB REGISTER';shown=true;holdAction('rob'+p.staff,st.def.dur,'ROBBING',()=>{I.robbed[p.staff]=true;const d=st.def,amt=Math.round(rnd(d.amount[0],d.amount[1]));giveCash(amt);msg('ROBBED '+fmt$(amt),1800);st.state='robbed';st.t=999;S.stats.robbed++;triggerAlarm();});break;}
+        if(st.state==='hands'||st.state==='robbed'){prompt='Hold E — ROB REGISTER';shown=true;holdAction('rob'+p.staff,st.def.dur,'ROBBING',()=>{I.robbed[p.staff]=true;const d=st.def,amt=Math.round(rnd(d.amount[0],d.amount[1]));giveCash(amt);msg('ROBBED '+fmt$(amt*EARN),1800);st.state='robbed';st.t=999;S.stats.robbed++;triggerAlarm();});break;}
         if(isGun&&!shown){prompt='Aim (RMB) at the '+(st.kind==='teller'?'teller':'clerk')+' to hold them up';}
         continue;}
       if(p.k==='shop'){const st=I.staffActors[0];if(st&&(st.state==='shoot'||st.state==='hands'||st.state==='robbed'||st.state==='dead'))continue;prompt='E — Shop';if(pressed.KeyE)openMenu(p.menu);shown=true;continue;}
-      if(p.k==='buycar'){prompt='E — Buy '+p.kind.toUpperCase()+'  '+fmt$(p.price)+'  (top speed '+Math.round(CAR_TYPES[p.kind].maxSpeed*3.6)+' km/h)';shown=true;if(pressed.KeyE)buyCar(p);break;}
+      if(p.k==='buycar'){prompt='E — Buy '+carName(p.kind)+'  '+fmt$(p.price)+'  (top speed '+Math.round(CAR_TYPES[p.kind].maxSpeed*3.6)+' km/h)';shown=true;if(pressed.KeyE)buyCar(p);break;}
       if(p.k==='sleep'){prompt='E — Sleep (heal, set home)';shown=true;if(pressed.KeyE)fadeTo(()=>{S.home=I.rec;if(!S.owned.has(I.rec)&&!rentOK(I.rec))S.guest.add(I.rec);S.hp=100;S.hour=8;S.wanted=0;S.alarm=null;msg('Good morning',1600);});break;}
+      if(p.k==='elev'){prompt='E — Elevator';shown=true;if(pressed.KeyE)openMenu('elevator');break;}
+      if(p.k==='stairs'&&p.auto){prompt=p.label;shown=true;const tn=performance.now();if(tn>(S.escT||0)&&!S.fadeBusy){S.escT=tn+1800;fadeTo(()=>goFloor(I,p.to,p.tx,p.tz));}break;}
       if(p.k==='stairs'){prompt='E — '+p.label;shown=true;if(pressed.KeyE)fadeTo(()=>goFloor(I,p.to,p.tx,p.tz));break;}
       if(p.k==='relax'){if(!S.gear.size)continue;prompt='E — Relax with your gear (+25 HP)';shown=true;if(pressed.KeyE)fadeTo(()=>{heal(25);S.hour=(S.hour+1)%24;msg('That was fun',1500);});break;}
       if(p.k==='ward'){prompt='E — Change outfit';shown=true;if(pressed.KeyE){scene.remove(P.human.group);disposeHuman(P.human);P.human=makeHuman({shirt:pick(SHIRTS),pants:pick(PANTS),hair:0x15110e,skin:0xd9a878,fem:false,style:'short'});scene.add(P.human.group);SFX.door();}break;}
@@ -2175,7 +2219,7 @@ const dirsN=['N','NE','E','SE','S','SW','W','NW'];
 function drawMini(){
   const c=mctx,W=160,sc=0.55;c.clearRect(0,0,W,W);c.fillStyle='#0f151f';c.fillRect(0,0,W,W);
   const car=S.car,px=car?car.x:P.x,pz=car?car.z:P.z,hd=car?car.angle:S.camYaw;
-  c.save();c.translate(80,80);c.scale(1,-1);
+  c.save();c.translate(80,80);
   // north-up: world (x,z) stays fixed on screen; only the player arrow rotates to show heading
   const R=150/sc,i0=Math.floor((px-R)/BLOCK),i1=Math.ceil((px+R)/BLOCK),j0=Math.floor((pz-R)/BLOCK),j1=Math.ceil((pz+R)/BLOCK);
   c.lineWidth=ROAD_W*sc;c.strokeStyle='#38404f';c.lineCap='butt';
@@ -2186,19 +2230,20 @@ function drawMini(){
   for(const k of cars){if(k.role!=='police'||k.dead)continue;const x=(k.x-px)*sc,z=(k.z-pz)*sc;c.fillStyle=flash?'#ff3030':'#3a6bff';c.beginPath();c.arc(Math.max(-72,Math.min(72,x)),Math.max(-72,Math.min(72,z)),3.4,0,TAU);c.fill();}
   drawBlips(c,px,pz,sc);
   c.restore();
-  c.fillStyle='#fff';c.save();c.translate(80,80);c.rotate(hd);c.beginPath();c.moveTo(0,-7);c.lineTo(5,6);c.lineTo(0,3);c.lineTo(-5,6);c.closePath();c.fill();c.restore();
+  c.fillStyle='#fff';c.save();c.translate(80,80);c.rotate(Math.PI-hd);c.beginPath();c.moveTo(0,-7);c.lineTo(5,6);c.lineTo(0,3);c.lineTo(-5,6);c.closePath();c.fill();c.restore();
 }
 function drawBigMap(){
   const cn=$('bigmap'),c=cn.getContext('2d'),N=720,M=MAXR+14,k=(N-40)/(2*M),X=x=>N/2+x*k,Z=z=>N/2+z*k;
   c.fillStyle='#0f151f';c.fillRect(0,0,N,N+90);c.strokeStyle='#38404f';c.lineWidth=ROAD_W*k;
   for(let i=-NB/2;i<=NB/2;i++){c.beginPath();c.moveTo(X(i*BLOCK),Z(-MAXR));c.lineTo(X(i*BLOCK),Z(MAXR));c.stroke();c.beginPath();c.moveTo(X(-MAXR),Z(i*BLOCK));c.lineTo(X(MAXR),Z(i*BLOCK));c.stroke();}
   c.font='bold 10px Arial';c.textAlign='center';c.textBaseline='middle';
-  const letter={tech:'T',clothes:'L',pizza:'Z',cafe:'K',salon:'S',bank:'$',mart:'M',gun:'G',burger:'B',grocery:'F',cars:'C',estate:'E',hospital:'+'};for(const k in NEW_SHOPS)letter[k]=NEW_SHOPS[k].letter;
-  for(const r of pois){c.fillStyle=r.P.home?(S.owned.has(r)?'#ffd24d':(S.guest.has(r)||MP.shared(r))?'#7dff7d':'#ffffff'):r.color;c.beginPath();c.arc(X(r.center.x),Z(r.center.z),7,0,TAU);c.fill();c.fillStyle='#000';c.fillText(r.P.home?'H':letter[r.type],X(r.center.x),Z(r.center.z)+0.5);}
+  const letter={tech:'T',clothes:'L',pizza:'Z',cafe:'K',salon:'S',bank:'$',mart:'M',gun:'G',burger:'B',grocery:'F',cars:'C',estate:'E',hospital:'+',mall:'W'};for(const k in NEW_SHOPS)letter[k]=NEW_SHOPS[k].letter;
+  for(const r of pois){c.fillStyle=r.P.home?(S.owned.has(r)?'#ffd24d':(S.guest.has(r)||MP.shared(r))?'#7dff7d':'#ffffff'):r.color;c.beginPath();c.arc(X(r.center.x),Z(r.center.z),7,0,TAU);c.fill();c.fillStyle='#000';c.fillText(r.P.home?'H':letter[r.type],X(r.center.x),Z(r.center.z)+0.5);
+    if(['mall','penthouse','bank','cars','estate','hospital','mansion'].includes(r.type)){c.font='bold 10px Arial';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#000';c.strokeText(r.P.name,X(r.center.x),Z(r.center.z)+17);c.fillStyle='#fff';c.fillText(r.P.name,X(r.center.x),Z(r.center.z)+17);}}
   for(const[q,l,cl]of[[FAIR,'F','#ff66cc'],[PLAYG,'P','#9be15d']]){c.fillStyle=cl;c.beginPath();c.arc(X(q.x),Z(q.z),8,0,TAU);c.fill();c.fillStyle='#000';c.fillText(l,X(q.x),Z(q.z)+0.5);}drawBigBlips(c,X,Z);
   const car=S.car,hd=car?car.angle:S.camYaw;c.save();c.translate(X(car?car.x:P.x),Z(car?car.z:P.z));c.rotate(Math.PI-hd);c.fillStyle='#ff3b3b';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(0,-11);c.lineTo(7,8);c.lineTo(-7,8);c.closePath();c.fill();c.stroke();c.restore();
   if(bmHover){const hx=X(bmHover.x),hz=Z(bmHover.z);c.font='bold 13px Arial';const w=c.measureText(bmHover.name).width+14,tx=Math.min(N-w-4,hx+12),ty=Math.max(4,hz-32);c.fillStyle='rgba(0,0,0,.85)';c.fillRect(tx,ty,w,22);c.fillStyle='#fff';c.textAlign='left';c.textBaseline='middle';c.fillText(bmHover.name,tx+7,ty+11);c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(hx,hz,11,0,TAU);c.stroke();}
-  const keyL=[['$','Bank','bank'],['M','Mart','mart'],['F','Grocery','grocery'],['B','Burgers','burger'],['G','Guns','gun'],['C','Car dealer','cars'],['E','Estate agent','estate'],['+','Hospital','hospital'],['H','House',''],['S','Salon','salon'],['T','Tech','tech'],['L','Clothes','clothes'],['Z','Pizza','pizza'],['K','Cafe','cafe']].concat(Object.keys(NEW_SHOPS).map(k=>[NEW_SHOPS[k].letter,NEW_SHOPS[k].label,k]));
+  const keyL=[['$','Bank','bank'],['M','Mart','mart'],['F','Grocery','grocery'],['B','Burgers','burger'],['G','Guns','gun'],['C','Car dealer','cars'],['E','Estate agent','estate'],['+','Hospital','hospital'],['H','House',''],['S','Salon','salon'],['T','Tech','tech'],['L','Clothes','clothes'],['W','Mall','mall'],['Z','Pizza','pizza'],['K','Cafe','cafe']].concat(Object.keys(NEW_SHOPS).map(k=>[NEW_SHOPS[k].letter,NEW_SHOPS[k].label,k]));
   c.font='13px Arial';c.textAlign='left';keyL.forEach((e,i)=>{const x=18+(i%7)*101,y=N+14+Math.floor(i/7)*24;c.fillStyle=e[2]?POI_TYPES[e[2]].col:'#fff';c.beginPath();c.arc(x,y,9,0,TAU);c.fill();c.fillStyle='#000';c.fillText(e[0],x-4,y+0.5);c.fillStyle='#fff';c.fillText(e[1],x+15,y);});
   c.fillStyle='#8891a3';c.fillText('M — close map',N-120,N+84);
 }
@@ -2254,7 +2299,7 @@ function acceptJob(i){const o=S.offers&&S.offers[i];if(!o)return;if(S.job){msg('
 function endJob(){const j=S.job;if(!j)return;for(const st of j.stages)if(st.actor){removeActor(st.actor);st.actor=null;}S.job=null;}
 function failJob(why){if(!S.job)return;const title=S.job.title;endJob();SFX.deny();msg('JOB FAILED — '+why,2600);MP.jobEvent('fail',title);}
 function cancelJob(){if(!S.job)return;const title=S.job.title;endJob();msg('Job cancelled',1400);MP.jobEvent('fail',title);}
-function completeJob(){const j=S.job,bonus=j.t>j.time*0.5?Math.round(j.reward*0.2):0;giveCash(Math.round((j.reward+bonus)*(S.phoneUp?1.15:1)));S.stats.jobs=(S.stats.jobs||0)+1;msg('JOB COMPLETE  +'+fmt$(j.reward+bonus)+(bonus?'  (fast bonus)':''),3200);MP.jobEvent('done',j.title);endJob();}
+function completeJob(){const j=S.job,bonus=j.t>j.time*0.5?Math.round(j.reward*0.2):0;giveCash(Math.round((j.reward+bonus)*(S.phoneUp?1.15:1)));S.stats.jobs=(S.stats.jobs||0)+1;msg('JOB COMPLETE  +'+fmt$((j.reward+bonus)*EARN)+(bonus?'  (fast bonus)':''),3200);MP.jobEvent('done',j.title);endJob();}
 function updateJob(dt){const j=S.job;if(!j)return;
   if(S.dead){failJob('You were wasted');return;}
   j.t-=dt;if(j.t<=0){failJob('Time ran out');return;}
@@ -2276,7 +2321,7 @@ function openPhone(){if(S.dead)return;S.menu={kind:'phone'};S.phoneScr='home';S.
 function closePhone(){S.menu=null;$('phone').style.display='none';}
 function renderPhone(){const keysA=[];
   const btn=(act,label,sub,cls)=>{keysA.push(act);return'<div class="pb '+(cls||'')+'" data-act="'+act+'"><b>'+keysA.length+'</b><span>'+label+(sub?'<small>'+sub+'</small>':'')+'</span></div>';};
-  let h='<div class="sb"><span>'+phoneClock()+'</span><span>VICE-NET</span></div><div class="scr">';const scr=S.phoneScr;
+  let h='<div class="sb"><span>'+phoneClock()+'</span><span>NEON-NET</span></div><div class="scr">';const scr=S.phoneScr;
   if(scr==='home'){h+='<div class="hd">'+fmt$(S.cash)+'<small>Bank '+fmt$(S.bank)+'</small></div>'+btn('jobs','Jobs',S.job?'1 job active':'find work · earn cash')+btn('bank','Bank','deposit / withdraw')+btn('gps','GPS','set a waypoint')+btn('car','Call my car','delivered next to you')+btn('book','Book','salon · apartments · delivery')+btn('assist','Drive assist',S.assist?'ON':'OFF')+btn('shop','Shop online','food, tech, clothes · +10% delivery')+btn('event','Events',EV.cur?EV.cur.title+' is live':'start one now')+btn('gfx','Graphics',['LOW','MEDIUM','HIGH'][S.gfx]+' · tap to change');if(S.job)h+=btn('cancel','Cancel current job','','warn');}
   else if(scr==='jobs'){h+='<div class="ttl">JOBS</div>';
     if(S.job){const j=S.job;h+='<div class="card"><b>'+j.title+'</b><br>'+j.stages[j.i].label+'<br>Reward '+fmt$(j.reward)+' · '+fmtT(j.t)+' left</div>'+btn('cancel','Cancel job','','warn');}
@@ -2495,7 +2540,7 @@ function spawnPersonalCar(){if(buildingAt(P.x,P.z))return;const a=S.camYaw,fx=Ma
 function MPseed(seed,fn){const old=Math.random;let s=seed>>>0;Math.random=function(){s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};try{return fn();}finally{Math.random=old;}}
 // ================= MULTIPLAYER (WebRTC via PeerJS — the host relays; no server needed) =================
 const MP=(function(){
-  const PREFIX='vicegrid-',MAXP=8,SEND_DT=1/12;
+  const PREFIX='neonheights-',MAXP=8,SEND_DT=1/12;
   const ALPHA='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const st={role:null,peer:null,code:null,myId:null,hostConn:null,conns:new Map(),players:new Map(),sendT:0,lastHit:null,runCd:new Map(),uiT:0,busy:false,msgText:'',nc:new Map(),na:new Map(),nidc:0,wT:0,wK:0,forceFull:true,purgeT:0};
   let myName='';try{myName=localStorage.getItem('vg_name')||'';}catch(_){}
@@ -2582,7 +2627,7 @@ const MP=(function(){
   el('mpCopy').addEventListener('click',()=>{const i=el('mpLink');i.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){}
     if(navigator.clipboard)navigator.clipboard.writeText(i.value).then(()=>setMsg('Invite link copied!')).catch(()=>setMsg(ok?'Invite link copied!':'Press Ctrl+C to copy the link'));else setMsg(ok?'Invite link copied!':'Press Ctrl+C to copy the link');});
   el('mpShare').addEventListener('click',()=>{const url=inviteLink();
-    if(navigator.share)navigator.share({title:'Vice Grid 3D',text:'Come play Vice Grid 3D with me!',url}).catch(()=>{});
+    if(navigator.share)navigator.share({title:'Neon Heights',text:'Come play Neon Heights with me!',url}).catch(()=>{});
     else el('mpCopy').click();});
   addEventListener('keydown',e=>{if(e.code==='KeyY'&&!e.repeat&&S.started&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))){if(panel.style.display==='flex')closePanel();else openPanel();}});
 
@@ -2981,7 +3026,7 @@ function buildAirport(){
  for(const z of[-80,-125]){add(24,10,30,wall,1574,5,z,true);add(26,1,32,roof,1574,10.5,z);add(0.3,8,22,tar,1586.1,4,z);}
  add(6,24,6,wall,1568,12,-30,true);add(11,4,11,LM.glass,1568,26,-30);add(12,0.8,12,roof,1568,28.4,-30);
  add(18,0.05,18,tar,1600,0.08,-25);for(const x of[-3,3])add(1.2,0.02,10,yellow,1600+x,0.12,-25);add(6,0.02,1.2,yellow,1600,0.12,-25);
- const c=cv(512,128),g=c.getContext('2d');g.fillStyle='#10233c';g.fillRect(0,0,512,128);g.fillStyle='#fff';g.font='bold 52px Arial';g.textAlign='center';g.fillText('VICE GRID AIRPORT',256,82,490);
+ const c=cv(512,128),g=c.getContext('2d');g.fillStyle='#10233c';g.fillRect(0,0,512,128);g.fillStyle='#fff';g.font='bold 52px Arial';g.textAlign='center';g.fillText('NEON HEIGHTS AIRPORT',256,82,490);
  const sign=new THREE.Mesh(new THREE.PlaneGeometry(28,7),new THREE.MeshBasicMaterial({map:ctex(c)}));sign.position.set(1581.3,12.5,60);sign.rotation.y=Math.PI/2;scene.add(sign);
  spawnCar('heli',0x1f5fd0,1600,-25,0,'parked');spawnCar('plane',0xc0392b,1605,40,Math.PI/2,'parked');spawnCar('plane',0x1f9d55,1605,95,Math.PI/2,'parked');
 }
