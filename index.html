@@ -3508,7 +3508,7 @@ const _add2=addons;addons=function(dt){_add2(dt);updateFood(dt);
 setTimeout(()=>{for(const r of pois)if(r.type==='mcd'||r.type==='kfc')fryFront(r);},1500);
 let canopy=null;
 const _add3=addons;addons=function(dt){_add3(dt);
- if(S.chute){P.vy=Math.max(P.vy,-7);if(P.y<=P.gy+0.05||S.car||S.inside||S.dead)S.chute=false;
+ if(S.chute){P.vy=Math.max(P.vy,-2.4);if(P.y<=P.gy+0.05||S.car||S.inside||S.dead)S.chute=false;
   if(!canopy){canopy=mk(new THREE.SphereGeometry(2.2,12,5,0,TAU,0,Math.PI/2.6),M(0xff6a2a,{side:THREE.DoubleSide}),0,0,0);}
   canopy.position.set(P.x,P.y+1.6,P.z);}
  if(canopy)canopy.visible=!!S.chute;};
@@ -3797,6 +3797,95 @@ function init(){
     window.__game={startEvent,EV,openMenu,menuBuy,buildInterior,S,P,cars,actors,pois,tris,keys,pressed,camera,renderer};
     loadingEl.style.display='none';requestAnimationFrame(frame);})));
 }
+// ===== ADD-ON: CITY LIFE · WITNESSES · BODIES · FLIGHT RADAR · CAMPING =====
+{
+const LIFE=[],CALLS=[],TENTS=[];let carry=null,lifeT=0,carryT=0;
+const fireL=new THREE.PointLight(0xff8a30,0,24,2);scene.add(fireL);
+// --- witnesses: a nearby civilian pulls out a phone and calls the cops (kill them first to stop it) ---
+const nearWit=(x,z,r)=>{let b=null,bd=r*r;for(const a of actors){if(a.net||a.interior||a.calling||a.kind!=='ped'||a.state==='dead'||a.state==='flee'||a===carry)continue;const d=dist2(a.x,a.z,x,z);if(d<bd&&hasLOS(a.x,a.z,x,z)){bd=d;b=a;}}return b;};
+const startCall=(a,lvl)=>{a.calling=true;a.callT=rnd(3.5,5.5);a.callLvl=lvl;a.phoneUse=true;a.spd0=a.speed;a.speed=0.001;a.state='walk';CALLS.push(a);msg('A witness is calling the cops!',2200);};
+const _wit=witness;witness=function(p){if(S.inside){_wit(p);return;}if(Math.random()<p){const w=nearWit(P.x,P.z,32);if(w)startCall(w,1);}};
+const _kill=killActor;killActor=function(a,fp,kx,kz){const w0=S.wanted,out=fp&&!a.interior&&!S.inside&&(a.kind==='ped'||a.kind==='thug'||a.kind==='cust');_kill(a,fp,kx,kz);if(!out)return;if(S.wanted>w0)setWanted(w0);
+  const w=nearWit(a.x,a.z,34);if(w)startCall(w,2);else msg('Nobody saw it...',1600);
+  for(const o of actors)if(o!==w&&!o.net&&!o.interior&&o.kind==='ped'&&o.state==='walk'&&dist2(o.x,o.z,a.x,a.z)<400){o.state='flee';o.t=7;o.fleeFrom={x:a.x,z:a.z};}};
+function callsUpdate(dt){for(let i=CALLS.length-1;i>=0;i--){const a=CALLS[i];if(a.state==='dead'||!actors.includes(a)){CALLS.splice(i,1);a.calling=false;continue;}
+  a.callT-=dt;if(a.callT<=0){a.calling=false;a.speed=a.spd0||1.3;a.phoneUse=false;CALLS.splice(i,1);setWanted(Math.max(S.wanted,a.callLvl));msg('Police have been called!',1800);a.state='flee';a.t=8;a.fleeFrom={x:P.x,z:P.z};}}}
+// --- people leaving shops/houses, hanging around, going back in ---
+function lifeUpdate(dt){const pt=S.car||P;lifeT-=dt;
+ if(lifeT<=0){lifeT=1;if(LIFE.length<14&&!S.inside&&S.started){const c=[];for(const r of pois){if(!r.door||r.cool>0)continue;const d=dist2(r.door.x,r.door.z,pt.x,pt.z);if(d>600&&d<12100&&!LIFE.some(l=>l.r===r))c.push(r);}
+  if(c.length){const r=pick(c),R=r.rect;let vx=0,vz=1;if(R){vx=r.door.x-(R.x0+R.x1)/2;vz=r.door.z-(R.z0+R.z1)/2;}const L=Math.hypot(vx,vz)||1;vx/=L;vz/=L;
+   const a=newActor('ped');actors.pop();a.phoneUse=false;const k=rnd(3,6),s=rnd(-6,6);
+   LIFE.push({a,r,x:r.door.x,z:r.door.z,ph:1,t:0,tx:r.door.x+vx*k-vz*s,tz:r.door.z+vz*k+vx*s,face:Math.atan2(vx,vz)});}}}
+ for(let i=LIFE.length-1;i>=0;i--){const l=LIFE[i],a=l.a,an=a.anim,g=a.human.group,far=dist2(l.x,l.z,pt.x,pt.z);
+  if(far>22500){removeActor(a);LIFE.splice(i,1);continue;}
+  g.visible=!S.inside&&far<12100;let tx=l.tx,tz=l.tz,go=true;
+  if(l.ph===2){l.t-=dt;go=false;if(l.t<=0)l.ph=3;}
+  if(l.ph===3){tx=l.r.door.x;tz=l.r.door.z;go=true;}
+  if(go){const dx=tx-l.x,dz=tz-l.z,d=Math.hypot(dx,dz);
+   if(d<0.5){if(l.ph===1){l.ph=2;l.t=rnd(2,7);}else if(l.ph===3){l.r.cool=25;removeActor(a);LIFE.splice(i,1);continue;}}
+   else{l.x+=dx/d*1.35*dt;l.z+=dz/d*1.35*dt;l.face=Math.atan2(dx,dz);an.spd=damp(an.spd,0.65,6,dt);}}
+  else an.spd=damp(an.spd,0,8,dt);
+  an.phase+=dt*an.spd*8;g.position.set(l.x,0,l.z);g.rotation.y=l.face;poseHuman(a.human,an,dt);}
+ for(const r of pois)if(r.cool>0)r.cool-=dt;}
+// --- carry bodies, load into trunk, dump at home (G) ---
+const ownIn=a=>(a.interior||null)===(S.inside||null);
+function nearBody(){let b=null,bd=5.3;for(const a of actors)if(a.state==='dead'&&!a.net&&a!==carry&&ownIn(a)){const d=dist2(a.x,a.z,P.x,P.z);if(d<bd){bd=d;b=a;}}return b;}
+function nearTrunkCar(){let b=null,bd=36;for(const c of cars)if(!c.removed&&!c.dead&&!c.net&&!c.spec.air){const d=dist2(c.x,c.z,P.x,P.z);if(d<bd){bd=d;b=c;}}return b;}
+function loadBody(c){const a=carry;carry=null;const i=actors.indexOf(a);if(i>=0)actors.splice(i,1);a.human.group.visible=false;(c.trunk=c.trunk||[]).push(a);msg('Body loaded in the trunk',1800);}
+function bodiesUpdate(dt){
+ if(S.dead&&carry)carry=null;
+ if(carry&&S.car)loadBody(S.car);
+ if(carry){carry.deadT=0;carry.x=P.x;carry.z=P.z;carry.face=P.face+Math.PI/2;const g=carry.human.group;g.visible=true;g.position.set(P.x,P.y+1.25,P.z);g.rotation.y=carry.face;}
+ if(S.menu||S.dead)return;
+ const nb=!carry&&!S.car?nearBody():null,tc=!S.car?nearTrunkCar():null;let pr=null;
+ if(carry){if(S.inside&&S.inside.home)pr='G — Dump body here';else if(tc)pr='G — Put body in trunk';}
+ else if(nb)pr='G — Pick up body';else if(tc&&tc.trunk&&tc.trunk.length)pr='G — Take body out of trunk';
+ if(pr)setPrompt(pr);
+ if(pressed.KeyG){pressed.KeyG=false;
+  if(carry){if(S.inside&&S.inside.home){removeActor(carry);carry=null;msg('Body dumped.',1500);}else if(tc)loadBody(tc);}
+  else if(nb){carry=nb;nb.interior=null;nb.deadT=0;nb.state='dead';msg('Carrying a body - load it in a trunk, and get out of sight!',3000);}
+  else if(tc&&tc.trunk&&tc.trunk.length){const a=tc.trunk.pop();a.human.group.visible=true;a.x=P.x;a.z=P.z;a.deadT=0;actors.push(a);carry=a;msg('Took the body out of the trunk',1600);}}
+ if(carry&&!S.inside){carryT-=dt;if(carryT<=0){carryT=2.5;const w=nearWit(P.x,P.z,22);if(w)startCall(w,2);}}}
+// --- flight radar (planes & helicopters) ---
+const rc=document.createElement('canvas');rc.width=rc.height=180;
+rc.style.cssText='position:fixed;left:calc(14px + env(safe-area-inset-left,0px));top:calc(96px + env(safe-area-inset-top,0px));width:118px;height:118px;border-radius:50%;border:2px solid rgba(90,255,150,.55);background:rgba(0,24,10,.6);display:none;z-index:3;pointer-events:none';
+document.body.appendChild(rc);const rg=rc.getContext('2d');
+function radarUpdate(){const c=S.car,on=!!(c&&c.spec.air&&S.started);rc.style.display=on?'block':'none';if(!on)return;
+ const cp=S.cam===2;rc.style.cssText='position:fixed;z-index:9;pointer-events:none;border-radius:50%;background:rgba(0,24,10,'+(cp?'.82':'.6')+');'+(cp?'left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom,0px));width:150px;height:150px;border:5px solid #2a2d33;box-shadow:0 0 0 2px #555,0 0 18px rgba(90,255,150,.35) inset':'left:calc(14px + env(safe-area-inset-left,0px));top:calc(96px + env(safe-area-inset-top,0px));width:118px;height:118px;border:2px solid rgba(90,255,150,.55)');
+ const R=88,RANGE=900,k=R/RANGE,a=c.angle,ca=Math.cos(a),sa=Math.sin(a),t=performance.now()/1000;
+ rg.clearRect(0,0,180,180);rg.save();rg.translate(90,90);
+ rg.strokeStyle='rgba(90,255,150,.35)';rg.lineWidth=1;for(const r of[30,60,88]){rg.beginPath();rg.arc(0,0,r,0,TAU);rg.stroke();}
+ rg.beginPath();rg.moveTo(-88,0);rg.lineTo(88,0);rg.moveTo(0,-88);rg.lineTo(0,88);rg.stroke();
+ const sw=(t*1.6)%TAU;rg.fillStyle='rgba(90,255,150,.14)';rg.beginPath();rg.moveTo(0,0);rg.arc(0,0,88,sw-0.6,sw);rg.closePath();rg.fill();
+ const blip=(x,z,col,sz,sq)=>{const dx=x-c.x,dz=z-c.z;let sx=(dx*ca-dz*sa)*k,sy=-(dx*sa+dz*ca)*k;const d=Math.hypot(sx,sy);if(d>R-3){sx*=(R-3)/d;sy*=(R-3)/d;}rg.fillStyle=col;if(sq)rg.fillRect(sx-sz,sy-sz,sz*2,sz*2);else{rg.beginPath();rg.arc(sx,sy,sz,0,TAU);rg.fill();}};
+ blip(1600,40,'#ffd24d',4,true);
+ for(const o of cars){if(o===c||o.removed||o.dead)continue;if(o.spec.air)blip(o.x,o.z,'#66ccff',3);else if(o.role==='police'&&dist2(o.x,o.z,c.x,c.z)<RANGE*RANGE)blip(o.x,o.z,Math.floor(t*4)%2?'#ff4040':'#4060ff',2);}
+ rg.fillStyle='#fff';rg.beginPath();rg.moveTo(0,-7);rg.lineTo(5,6);rg.lineTo(0,3);rg.lineTo(-5,6);rg.closePath();rg.fill();rg.restore();
+ rg.fillStyle='rgba(120,255,170,.9)';rg.font='bold 11px monospace';rg.textAlign='center';rg.fillText('RADAR  ALT '+Math.round(c.alt||0)+'m',90,174);}
+// --- camping: N = pitch a tent ($150), N near it = sleep until morning ---
+function pitchTent(){const ang=P.face,x=P.x+Math.sin(ang)*3,z=P.z+Math.cos(ang)*3,g=new THREE.Group();
+ const t=mk(new THREE.ConeGeometry(1.9,2,4),M(0xd2691e,{roughness:0.9}),0,1,0,g);t.rotation.y=Math.PI/4;
+ mk(new THREE.BoxGeometry(0.8,1,0.1),M(0x140d07),0,0.55,1.0,g);
+ mk(new THREE.CylinderGeometry(0.55,0.55,0.12,10),M(0x3a3a3a),0,0.06,3.2,g);
+ const fl=mk(new THREE.ConeGeometry(0.28,0.7,6),new THREE.MeshBasicMaterial({color:0xff9a2a}),0,0.45,3.2,g);
+ g.position.set(x,0,z);g.rotation.y=ang+Math.PI;scene.add(g);
+ TENTS.push({g,x,z,fl,fx:x-Math.sin(ang)*3.2,fz:z-Math.cos(ang)*3.2});}
+const nearTent=r=>TENTS.find(t=>dist2(t.x,t.z,P.x,P.z)<r*r);
+function tentsUpdate(){
+ let best=null,bd=3600;for(const t of TENTS){t.fl.scale.y=0.8+Math.random()*0.5;const d=dist2(t.fx,t.fz,P.x,P.z);if(d<bd){bd=d;best=t;}}
+ if(best){fireL.position.set(best.fx,1.2,best.fz);fireL.intensity=1.4+Math.random()*0.6;}else fireL.intensity=0;
+ if(S.car||S.inside||S.menu||S.dead||S.chute)return;
+ if(nearTent(3.6))setPrompt('N — Sleep in tent');
+ if(pressed.KeyN){pressed.KeyN=false;
+  if(nearTent(3.6)){fadeTo(()=>{S.hour=7;S.hp=100;setWanted(0);msg('You slept in the tent. Good morning!',2400);});}
+  else if(onRoad(P.x,P.z)||inRiver(P.x,P.z))msg('Find a spot off the road and away from water',2000);
+  else if(TENTS.length>=4)msg('You already have 4 tents out',1600);
+  else if(S.cash<150)msg('A tent costs $150',1600);
+  else{S.cash-=150;pitchTent();msg('Tent pitched (-$150). Press N next to it to sleep.',2800);}}}
+const _add9=addons;addons=function(dt){_add9(dt);for(const f of[callsUpdate,lifeUpdate,bodiesUpdate,tentsUpdate,radarUpdate]){try{f(dt);}catch(e){console.warn('addon',e);}}};
+$('startBtn').addEventListener('click',()=>setTimeout(()=>msg('New: G carry bodies / load trunk · N tent ($150) · radar in planes',5200),4700));
+}
+
 $('startBtn').addEventListener('click',()=>{S.started=true;$('startScreen').style.display='none';audioStart();
   try{const r=renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(_){}
   msg('You\'re in your car. W to drive, R to shoot, F to get out, M for the map',4500);});
@@ -3885,6 +3974,8 @@ tapB(row,'GEAR','','sm','KeyL');
 tapB(row,'FLAP','','sm','KeyZ');
 tapB(row,'MAP','','sm','KeyM');
 tapB(row,'📱','','sm','KeyP');
+tapB(row,'G','','sm','KeyG');
+tapB(row,'TENT','','sm','KeyN');
 tapB(row,'CALL','','sm','KeyT');
 tapB(row,'VIEW','','sm','KeyV');
 tapB(row,'👥','','sm','KeyY');
