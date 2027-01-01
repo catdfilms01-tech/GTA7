@@ -7891,6 +7891,14 @@ function heroUpdate(dt){if(!HERO.root)return;
 
 const _add12=addons;addons=function(dt){_add12(dt);for(const f of[crowdUpdate,landUpdate,stationUpdate,heroUpdate]){try{f(dt);}catch(e){console.error(e);window.__lastErr=String(e&&e.stack||e);}}};
 
+// ---------- tough cars: they soak up 5x more damage before they catch fire and blow up ----------
+const CAR_TOUGH=0.2;
+const _spawnT=spawnCar;spawnCar=function(){const c=_spawnT.apply(this,arguments);if(!c)return c;let h=c.health;
+  Object.defineProperty(c,'health',{enumerable:true,configurable:true,get:()=>h,
+    set:v=>{const armoredJob=c.cruise&&c.mass===3; // the armored truck event keeps its normal toughness
+      h=(v<h&&!c.exploded&&!c.net&&!armoredJob)?h-(h-v)*CAR_TOUGH:v;}});
+  return c;};
+
 $('startBtn').addEventListener('click',()=>{S.started=true;$('startScreen').style.display='none';audioStart();
   try{const r=renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(_){}
   msg('You\'re in your car. W to drive, R to shoot, F to get out, M for the map',4500);});
